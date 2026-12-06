@@ -199,16 +199,6 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;position:rel
     <p>Auto follows your phone's light or dark setting.</p>
     <div class="seg" id="themeSeg"></div>
   </div>
-  <div class="card px">
-    <h2>Cylinders</h2>
-    <p>Two cylinders spin each round. Changes apply from the next spin. Spelling ones pin down letters; shape ones set size and pattern.</p>
-    <div class="fam">Spelling</div><div class="seg" id="poolSpell"></div>
-    <div class="fam">Shape</div><div class="seg" id="poolShape"></div>
-    <div class="fam">Pairing</div>
-    <div class="seg"><button class="chipT" id="smartBtn" aria-pressed="true">Smart pairing</button></div>
-    <p class="note" id="poolNote" style="margin-top:12px"></p>
-    <p class="note" id="dictNote">Dictionary: loading…</p>
-  </div>
   <p class="note" id="sheetNote" style="color:#ffeccc;text-align:center;margin:0"></p>
  </div>
 </div>
@@ -315,8 +305,10 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const fits=(w,picks)=>picks.every(p=>WHEELS[p.key]&&WHEELS[p.key].test(w,p.v));
 
 // Pick 2 cylinders and values that have at least 3 fresh answers among the common words.
-function makePuzzle(poolKeys,smart,used,words,k=2){
-  const pool=poolKeys.filter(x=>WHEELS[x]);let best=null;
+// avoid: last round's cylinders, so every round brings two different ones.
+function makePuzzle(poolKeys,smart,used,words,k=2,avoid=[]){
+  const all=poolKeys.filter(x=>WHEELS[x]),fresh=all.filter(x=>!avoid.includes(x));
+  const pool=fresh.length>=k?fresh:all;let best=null;
   for(let tries=0;tries<400;tries++){
     let keys;
     if(smart){
@@ -376,9 +368,9 @@ fetch('dict.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{
 const DUEL_SERVER='';
 
 const BOTS={easy:{name:'Dusty',short:'DUSTY',t:[5.5,9.5],fail:.25,type:380},medium:{name:'Ruby Rattler',short:'RUBY',t:[3.8,7.5],fail:.12,type:300},hard:{name:'Kid Lightning',short:'KID',t:[2.2,4.6],fail:.04,type:220}};
-const S={diff:'medium',to:5,pool:new Set(Object.keys(WHEELS)),smart:true,theme:'auto',name:''};
-try{Object.assign(S,JSON.parse(localStorage.qdS||'{}'));S.pool=new Set(S.pool)}catch(e){}
-const save=()=>{try{localStorage.qdS=JSON.stringify({...S,pool:[...S.pool]})}catch(e){}};
+const S={diff:'medium',to:5,theme:'auto',name:''};
+try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of Object.keys(S))if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.qdS=JSON.stringify(S)}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -389,20 +381,6 @@ function seg(el,opts,get,set){
 seg($('diffSeg'),[['easy','Dusty · Easy'],['medium','Ruby · Med'],['hard','The Kid · Hard']],()=>S.diff,v=>S.diff=v);
 if(![1,2,3,5,'inf'].includes(S.to))S.to=3;
 seg($('toSeg'),[['1','Quickdraw'],['2','Best of 3'],['3','Best of 5'],['5','Best of 9'],['inf','Endless']],()=>S.to,v=>S.to=v==='inf'?v:+v);
-function drawPool(){
-  for(const f of ['spell','shape']){
-    $(f==='spell'?'poolSpell':'poolShape').innerHTML=Object.entries(WHEELS).filter(([,w])=>w.fam===f).map(([k,w])=>`<button class="chipT" data-k="${k}" aria-pressed="${S.pool.has(k)}">${w.name}</button>`).join('');
-  }
-  $('smartBtn').setAttribute('aria-pressed',S.smart);
-  const ok=S.pool.size>=2;$('startBtn').disabled=!ok;$('duelBtn').disabled=!ok;$('startBtn').textContent=ok?'Duel the bot':'Load 2+ cylinders in ⚙';
-  $('poolNote').textContent=ok?`${S.pool.size} cylinders loaded. Every spin is checked against the word list and re-spun if it has fewer than 3 answers. Smart pairing keeps it to one spelling cylinder per round. In a friend duel, the challenger's settings are used.`:'Load at least 2 cylinders.';
-}
-$('sheet').addEventListener('click',e=>{
-  const b=e.target.closest('[data-k]');
-  if(b){const k=b.dataset.k;S.pool.has(k)?S.pool.delete(k):S.pool.add(k);save();drawPool()}
-});
-$('smartBtn').onclick=()=>{S.smart=!S.smart;save();drawPool()};
-drawPool();
 const vv=window.visualViewport;
 function vvUpd(){
   if(!vv)return;
@@ -417,7 +395,7 @@ function applyTheme(){const vt=document.documentElement.dataset.theme;const dark
 seg($('themeSeg'),[['auto','Auto'],['light','Day'],['dark','Night']],()=>S.theme,v=>{S.theme=v;applyTheme()});
 applyTheme();mq.addEventListener?.('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-function openSheet(){$('sheet').hidden=false;$('sheetNote').textContent=G&&G.mode==='online'?'Friend duels use the challenger\'s settings.':(G&&!$('game').hidden?'Cylinder changes take effect next round.':'');$('closeBtn').focus()}
+function openSheet(){$('sheet').hidden=false;$('sheetNote').textContent='';$('closeBtn').focus()}
 function closeSheet(){$('sheet').hidden=true}
 $('gearBtn').onclick=openSheet;$('gearBtn2').onclick=openSheet;
 $('closeBtn').onclick=closeSheet;
@@ -487,8 +465,9 @@ function resetRoundUI(){
 function nextRound(){
   clearTimers();
   G.round++;
-  const pz=makePuzzle([...S.pool],S.smart,G.used,WORDS);
-  if(!pz){$('msg').textContent='No playable combo — load more cylinders.';return}
+  const pz=makePuzzle(Object.keys(WHEELS),true,G.used,WORDS,2,G.lastKeys||[]);
+  if(pz)G.lastKeys=pz.picks.map(p=>p.key);
+  if(!pz){$('msg').textContent='No playable combo.';return}
   G.pz=pz;resetRoundUI();
   $('msg').textContent='ROUND '+G.round;
   buildDrums(pz);
@@ -662,7 +641,7 @@ function connect(){
   NET.closing=false;
   let ws;try{ws=new WebSocket(duelURL(code))}catch(e){lobbyStatus('Couldn\'t reach the duel server.');return}
   NET.ws=ws;
-  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to,pool:[...S.pool],smart:S.smart}:null})};
+  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to}:null})};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onNet(m)};
   ws.onclose=()=>{
     if(NET.ws!==ws)return;NET.ws=null;
