@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaggySoft — tiny games, deep water</title>
+<meta name="description" content="Free browser games from WaggySoft: Jellybean Jar, Nucleus and more.">
+<meta name="theme-color" content="#FFD21F">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;min-height:100%;background:#FFD21F}
+a{color:#1840C8}a:hover{color:#0D2470}
+@keyframes ws-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.bob{animation:ws-bob 5s ease-in-out infinite;width:100%;height:100%}
+.pos{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%)}
+.pop{transition:transform .2s}.pop:hover{transform:scale(1.07) rotate(-3deg)}
+.stage{position:relative;width:100%;aspect-ratio:1100/720}
+.port{left:50%;top:50%;width:38%}.b1{left:19.09%;top:30.56%;width:19.09%;font-size:2.3cqw}.b2{left:80.91%;top:31.94%;width:19.09%;font-size:2.3cqw}.b3{left:78.18%;top:77.78%;width:16.36%;font-size:2cqw}.b4{left:20%;top:75%;width:11.82%;font-size:1.7cqw}.b5{left:36.36%;top:90.28%;width:10.91%;font-size:1.7cqw}.b6{left:63.64%;top:11.39%;width:9.09%;font-size:1.6cqw}
+@container sea (max-width: 760px){.stage{aspect-ratio:390/780}.decor{display:none}
+.port{left:50%;top:48.72%;width:59.49%}.b1{left:24.36%;top:14.74%;width:36.41%;font-size:4.4cqw}.b2{left:75.64%;top:22.44%;width:36.41%;font-size:4.4cqw}.b3{left:74.36%;top:77.56%;width:33.85%;font-size:4.1cqw}.b4{left:23.08%;top:76.28%;width:26.67%;font-size:3.9cqw}.b5{left:44.87%;top:92.05%;width:24.1%;font-size:3.9cqw}.b6{left:14.87%;top:32.69%;width:21.54%;font-size:3.7cqw}}
+</style>
+</head>
+<body>
+<div style="font-family: 'Bricolage Grotesque', system-ui, sans-serif; color: #0D2470; background: #FFD21F; min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 28px 20px 0">
+
+<main style="width: 100%; max-width: 1100px; container-type: inline-size; container-name: sea">
+  <h1 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0">WaggySoft — tiny games, deep water</h1>
+  <div class="stage">
+
+    <span class="pos decor" aria-hidden="true" style="left: 39.09%; top: 13.33%; width: 2.36%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+    <span class="pos decor" aria-hidden="true" style="left: 91.82%; top: 58.33%; width: 2.91%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+    <span class="pos decor" aria-hidden="true" style="left: 8.18%; top: 58.33%; width: 2%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+    <span class="pos decor" aria-hidden="true" style="left: 58.18%; top: 95.83%; width: 2%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+    <span class="pos decor" aria-hidden="true" style="left: 95%; top: 88.89%; width: 1.64%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+    <span class="pos decor" aria-hidden="true" style="left: 27.27%; top: 9.72%; width: 1.64%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+    <span class="pos decor" aria-hidden="true" style="left: 89.09%; top: 12.5%; width: 1.82%; border-radius: 50%; border: 3px solid #0D2470; background: #FFFFFF"></span>
+
+    <div class="pos port"><div class="bob" style="position: relative; animation-delay: -1.5s">
+      <div style="position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, #F7F8FA, #9AA3AD, #E9ECEF, #7C858E, #F7F8FA, #AEB5BD, #F7F8FA); border: 3px solid #0D2470; box-shadow: 10px 12px 0 #0D2470"></div>
+      <div style="position: absolute; inset: 9%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3A66F0 0%, #1840C8 45%, #0D2470 100%); box-shadow: inset 0 0 0 5px #0D2470, inset 10px 14px 30px rgba(0,0,0,0.45); overflow: hidden; display: flex; align-items: center; justify-content: center">
+        <img src="/assets/logo-white.png" alt="WaggySoft" style="width: 72%; height: auto">
+        <div aria-hidden="true" style="position: absolute; left: 14%; top: 12%; width: 40%; height: 18%; border-radius: 50%; background: rgba(255,255,255,0.18); transform: rotate(-24deg)"></div>
+      </div>
+        <span aria-hidden="true" style="position: absolute; left: 95.50%; top: 50.00%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 89.40%; top: 72.75%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 72.75%; top: 89.40%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 50.00%; top: 95.50%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 27.25%; top: 89.40%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 10.60%; top: 72.75%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 4.50%; top: 50.00%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 10.60%; top: 27.25%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 27.25%; top: 10.60%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 50.00%; top: 4.50%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 72.75%; top: 10.60%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+        <span aria-hidden="true" style="position: absolute; left: 89.40%; top: 27.25%; width: 3.4%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF, #7C858E 70%); border: 2px solid #0D2470; box-sizing: border-box"></span>
+    </div></div>
+
+    <div class="pos b1"><div class="bob" style="animation-delay: -1s">
+      <a class="pop" href="/jellybean-jar" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #0D2470; background: radial-gradient(circle at 50% 40%, #FFFFFF 30%, #D7DCE2 100%); box-shadow: 6px 7px 0 #0D2470; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2em; text-align: center; text-decoration: none; color: #0D2470">
+        <span aria-hidden="true" style="position: absolute; left: 18%; top: 13%; width: 22%; height: 11%; border-radius: 50%; background: #FFFFFF; border: 2px solid #C5CBD2; transform: rotate(-35deg)"></span>
+        <svg aria-hidden="true" style="width: 1.9em; height: 2.2em" viewBox="0 0 112 132" fill="#FFFFFF" stroke="#0D2470" stroke-width="8" stroke-linejoin="round"><rect x="30" y="6" width="52" height="16" rx="5"></rect><path d="M34 22 C 10 34 10 50 10 70 V112 a14 14 0 0 0 14 14 H88 a14 14 0 0 0 14-14 V70 C102 50 102 34 78 22"></path><circle cx="38" cy="98" r="10" fill="#E0301E" stroke="none"></circle><circle cx="62" cy="104" r="10" fill="#1840C8" stroke="none"></circle><circle cx="78" cy="86" r="10" fill="#FFD21F" stroke="none"></circle></svg>
+        <span style="font-family: 'Bagel Fat One', sans-serif; font-size: 1em; line-height: 1">Jellybean<br>Jar</span>
+        <span style="font-weight: 800; font-size: 0.56em; background: #E0301E; color: #FFFFFF; padding: 0.15em 0.6em; border-radius: 999px">daily</span>
+      </a>
+    </div></div>
+
+    <div class="pos b2"><div class="bob" style="animation-delay: -3s">
+      <a class="pop" href="/nucleus" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #0D2470; background: radial-gradient(circle at 35% 30%, #3A66F0, #1840C8 55%, #0D2470); box-shadow: 6px 7px 0 #0D2470; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25em; text-align: center; text-decoration: none; color: #FFD21F">
+        <span aria-hidden="true" style="position: absolute; left: 18%; top: 13%; width: 22%; height: 11%; border-radius: 50%; background: rgba(255,255,255,0.45); transform: rotate(-35deg)"></span>
+        <svg aria-hidden="true" style="width: 2.2em; height: 2.2em" viewBox="0 0 140 140" fill="none" stroke="#FFFFFF" stroke-width="8"><ellipse cx="70" cy="70" rx="60" ry="20"></ellipse><ellipse cx="70" cy="70" rx="60" ry="20" transform="rotate(60 70 70)"></ellipse><ellipse cx="70" cy="70" rx="60" ry="20" transform="rotate(-60 70 70)"></ellipse><circle cx="70" cy="70" r="16" fill="#FFD21F" stroke="none"></circle></svg>
+        <span style="font-family: 'Bagel Fat One', sans-serif; font-size: 1.1em; line-height: 1">Nucleus</span>
+        <span style="font-weight: 800; font-size: 0.56em; background: #FFD21F; color: #0D2470; padding: 0.15em 0.6em; border-radius: 999px">60-second words</span>
+      </a>
+    </div></div>
+
+    <div class="pos b3"><div class="bob" style="animation-delay: -2s">
+      <div class="pop" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px dashed #0D2470; background: radial-gradient(circle at 50% 40%, #F1F3F5 30%, #AEB5BD 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25em; text-align: center; color: #0D2470">
+        <span aria-hidden="true" style="position: absolute; left: 18%; top: 13%; width: 22%; height: 11%; border-radius: 50%; background: #FFFFFF; transform: rotate(-35deg)"></span>
+        <svg aria-hidden="true" style="width: 2em; height: 2em" viewBox="0 0 100 100" fill="#FFFFFF" stroke="#0D2470" stroke-width="6"><circle cx="50" cy="50" r="44" fill="#9AA3AD"></circle><circle cx="50" cy="24" r="10"></circle><circle cx="72.5" cy="37" r="10"></circle><circle cx="72.5" cy="63" r="10"></circle><circle cx="50" cy="76" r="10"></circle><circle cx="27.5" cy="63" r="10"></circle><circle cx="27.5" cy="37" r="10"></circle><circle cx="50" cy="50" r="5" fill="#0D2470"></circle></svg>
+        <span style="font-family: 'Bagel Fat One', sans-serif; font-size: 1em; line-height: 1">Wild Wild<br>Word</span>
+        <span style="font-weight: 800; font-size: 0.6em; background: #0D2470; color: #FFFFFF; padding: 0.15em 0.6em; border-radius: 999px">coming soon</span>
+      </div>
+    </div></div>
+
+    <div class="pos b4"><div class="bob" style="animation-delay: -4s">
+      <a class="pop" href="/log" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #0D2470; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.95) 30%, rgba(255,255,255,0.55) 100%); box-shadow: 5px 6px 0 #0D2470; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: #1840C8">
+        <span aria-hidden="true" style="position: absolute; left: 18%; top: 13%; width: 22%; height: 11%; border-radius: 50%; background: #FFFFFF; border: 2px solid #C5CBD2; transform: rotate(-35deg)"></span>
+        <span style="font-family: 'Bagel Fat One', sans-serif; font-size: 1em; line-height: 1">Ship’s<br>log</span>
+      </a>
+    </div></div>
+
+    <div class="pos b5"><div class="bob" style="animation-delay: -0.5s">
+      <a class="pop" href="/about" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #0D2470; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.95) 30%, rgba(255,255,255,0.55) 100%); box-shadow: 5px 6px 0 #0D2470; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: #1840C8">
+        <span aria-hidden="true" style="position: absolute; left: 18%; top: 13%; width: 22%; height: 11%; border-radius: 50%; background: #FFFFFF; border: 2px solid #C5CBD2; transform: rotate(-35deg)"></span>
+        <span style="font-family: 'Bagel Fat One', sans-serif; font-size: 1em; line-height: 1">The<br>crew</span>
+      </a>
+    </div></div>
+
+    <div class="pos b6"><div class="bob" style="animation-delay: -2.5s">
+      <a class="pop" href="https://github.com/nwacyk" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #0D2470; background: radial-gradient(circle at 50% 40%, #E9ECEF 30%, #9AA3AD 100%); box-shadow: 5px 6px 0 #0D2470; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: #0D2470">
+        <span aria-hidden="true" style="position: absolute; left: 18%; top: 13%; width: 22%; height: 11%; border-radius: 50%; background: #FFFFFF; transform: rotate(-35deg)"></span>
+        <span style="font-weight: 800; font-size: 0.9em; line-height: 1.1">GitHub ↗</span>
+      </a>
+    </div></div>
+
+  </div>
+</main>
+
+<footer style="width: 100%; max-width: 1100px; display: flex; justify-content: center; padding: 24px 0 28px; font-size: 15px">
+  <p style="margin: 0; font-weight: 600; color: #0D2470">© 2026 WaggySoft</p>
+</footer>
+
+</div>
+</body>
+</html>
