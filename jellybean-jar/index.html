@@ -492,7 +492,10 @@ const BONUS=50;        // exact-answer bonus before the multiplier
 const SECONDS=15;
 const LINEUP=['easy','easy','medium','medium','hard'];
 let BEAN_VALUE=6;      // points per bean drawn in the jar (re-sized to fit today's jar below)
-const BEANQ_MAX=10,BEANQ_EXACT=2; // bean question: up to 8 for closeness + 2 for an exact count = 10 max, 1x
+const BEANQ_MAX=10,BEANQ_EXACT=2,BEAN_W=.45; // bean question: 10 for the exact count, otherwise up to 9 by how close, 1x
+// Counting beans is all about percentage error, so it gets its own steeper curve:
+// ~2% off → 9, 5% → 9, 10% → 8, 20% → 7, 35% → 5, 50% → 4, 2× → 2, 3× → 1
+const beanPts=(lr,exact)=>exact?BEANQ_MAX:lr===Infinity?0:Math.min(BEANQ_MAX-1,Math.round(BEANQ_MAX*Math.exp(-lr/BEAN_W)));
 const BEANQ_SECONDS=10;
 
 // ---------- Question bank (sample) ----------
@@ -649,7 +652,7 @@ function scoreOf(g,q){
     return{...m,err:m.lr,base,pts:base*M,exact:false,inRange:false};
   }
   const a=q.a;const exact=Math.abs(g-a)<1e-9;const m=exact?{lr:0,dir:'high',f:1,yr:!!q.y,yd:0}:(q.y?yearMiss:ratioMiss)(g,a);
-  let base=closeness(m.lr)+(exact?BONUS:0);if(q.special)base=Math.round(closeness(m.lr)*(BEANQ_MAX-BEANQ_EXACT)/BASE)+(exact?BEANQ_EXACT:0);
+  let base=closeness(m.lr)+(exact?BONUS:0);if(q.special)base=beanPts(m.lr,exact);
   return{...m,err:m.lr,base,pts:base*M,exact,inRange:false};
 }
 const tierMax=t=>(BASE+BONUS)*TIERS[t].mult;
