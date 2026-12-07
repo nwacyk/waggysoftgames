@@ -470,7 +470,7 @@ function resetRoundUI(){
   G.live=false;G.over=false;G.pending=null;
   $('result').classList.remove('on');
   danger(false);
-  const g=$('guess');g.value='';g.disabled=false;g.placeholder='Wait for the draw';lock(true);g.focus();$('cd').className='cd';g.classList.remove('missed');
+  const g=$('guess');g.value='';g.disabled=false;g.placeholder='Wait for the draw';lock(true);g.focus({preventScroll:true});$('cd').className='cd';g.classList.remove('missed');
   $('timer').style.transition='none';$('timer').style.transform='scaleX(1)';$('secs').textContent=TLIM.toFixed(1);document.querySelector('.clock').classList.remove('hot');
 }
 function nextRound(){
@@ -481,8 +481,14 @@ function nextRound(){
   G.pz=pz;resetRoundUI();
   $('msg').textContent='ROUND '+G.round;
   buildDrums(pz);
-  window.scrollTo(0,0);
+  toTop();
   requestAnimationFrame(()=>spin(pz).then(()=>countdown(Date.now()+2700)));
+}
+// Pin the page to the top. iPhone Safari scrolls again after focusing the box or
+// opening the keyboard, so repeat a few times while things settle.
+function toTop(){
+  const go=()=>{window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0};
+  go();requestAnimationFrame(go);[80,250,500,900].forEach(ms=>setTimeout(go,ms));
 }
 function lock(on){const g=$('guess');g.classList.toggle('locked',on);if(G)G.locked=on}
 // 3-2-1 that lands TYPE! exactly at `target` (a Date.now() time), so both duel phones unlock together.
@@ -498,7 +504,8 @@ function draw(){
   if(G.over)return;
   G.live=true;G.t0=performance.now();lock(false);
   $('msg').textContent='';
-  const g=$('guess');g.value='';g.placeholder='Type a word';g.focus();liveCheck();
+  const g=$('guess');g.value='';g.placeholder='Type a word';g.focus({preventScroll:true});liveCheck();
+  toTop();
   const tb=$('timer');tb.offsetHeight;tb.style.transition=`transform ${TLIM}s linear`;tb.style.transform='scaleX(0)';
   const ck=document.querySelector('.clock');
   G.tClock=setInterval(()=>{const left=Math.max(0,TLIM-(performance.now()-G.t0)/1000);$('secs').textContent=left.toFixed(1);ck.classList.toggle('hot',left<=3)},100);
@@ -606,7 +613,7 @@ function endRound(who,word,note='',both=null,x=null){
   $('result').classList.add('on');
   setTimeout(()=>$('result').scrollIntoView({block:'nearest',behavior:'smooth'}),350);
   $('msg').textContent='';
-  const nb=$('next')||$('again');nb.focus();
+  const nb=$('next')||$('again');nb.focus({preventScroll:true});
 }
 const duelOverBtns=()=>'<button class="go" id="again">Play Again</button>'+(NET.me===0?'<button class="ghost" id="mset">Change Match Settings</button>':'')+'<button class="ghost" id="toSetup">Exit Duel</button>';
 document.addEventListener('click',e=>{
@@ -615,11 +622,11 @@ document.addEventListener('click',e=>{
   if(id==='next'||id==='again'){
     if(G.mode==='online'){
       // keep the keyboard up while we wait for the other player
-      const g=$('guess');g.disabled=false;g.placeholder='Waiting…';lock(true);g.focus();
+      const g=$('guess');g.disabled=false;g.placeholder='Waiting…';lock(true);g.focus({preventScroll:true});
       $('rBtns').innerHTML=`<span class="note">Waiting for ${esc(G.bot_.name)}…</span>`;
       net({t:'ready'});return;
     }
-    if(id==='next'){$('guess').disabled=false;$('guess').focus();nextRound()}
+    if(id==='next'){$('guess').disabled=false;$('guess').focus({preventScroll:true});nextRound()}
     else startMatch();
   }
   if(id==='toSetup'||e.target.closest('#menuBtn')){clearTimers();if(G)G.over=true;if(G&&G.mode==='online')leaveDuel();showSetup()}
@@ -730,7 +737,7 @@ function onlineRound(m){
   showGame();updScore();
   G.pz={picks:m.picks,ans:[]};resetRoundUI();
   $('msg').textContent='ROUND '+G.round;
-  buildDrums(G.pz);window.scrollTo(0,0);
+  buildDrums(G.pz);toTop();
   const target=m.typeAt-NET.offset;           // TYPE! in this phone's clock
   const late=target-Date.now()<2700+5500;     // joined mid-spin: skip the animation
   requestAnimationFrame(()=>spin(G.pz,late).then(()=>countdown(target)));
@@ -757,7 +764,7 @@ $('readyBtn').onclick=()=>{
   G={mode:'online',you:0,bot:0,round:0,used:new Set(),to:(NET.settings||{}).to||3,over:true,locked:true,bot_:{name:opp||'Partner',short:shortName(opp)}};
   $('botName').innerHTML=esc(G.bot_.short)+'<b id="sBot">0</b>';updScore();
   showGame();$('drums').innerHTML='';$('rules').innerHTML='';$('result').classList.remove('on');
-  const g=$('guess');g.disabled=false;g.value='';g.placeholder='Waiting…';lock(true);g.focus();
+  const g=$('guess');g.disabled=false;g.value='';g.placeholder='Waiting…';lock(true);g.focus({preventScroll:true});
   $('msg').textContent=opp?`Waiting for ${opp} to get ready…`:'Waiting for your opponent to open the link…';
 };
 $('shareBtn').onclick=async()=>{
