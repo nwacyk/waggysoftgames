@@ -601,16 +601,16 @@ function endRound(who,word,note='',both=null,x=null){
   else{full=DICT.filter(w=>fits(w,G.pz.picks)).length;full=Math.max(full,G.pz.ans.length);sample=shuffle(G.pz.ans).slice(0,10);if(word&&!sample.includes(word)&&G.pz.ans.includes(word))sample[0]=word}
   $('rAns').innerHTML=`<span class="lead">${full.toLocaleString()} valid words, e.g.</span>`+sample.map(w=>`<span class="${w===word?'hit':''}">${esc(w)}</span>`).join('');
   const online=G.mode==='online';
-  $('rBtns').innerHTML=matchOver?(online?DUEL_OVER_BTNS:'<button class="go" id="again">Rematch</button><button class="ghost" id="toSetup">Main menu</button>'):(endless?`<button class="go" id="next">Next round</button><button class="ghost" id="toSetup">${online?'Exit Duel':'End match'}</button>`:'<button class="go" id="next">Next round</button>');
+  $('rBtns').innerHTML=matchOver?(online?duelOverBtns():'<button class="go" id="again">Rematch</button><button class="ghost" id="toSetup">Main menu</button>'):(endless?`<button class="go" id="next">Next round</button><button class="ghost" id="toSetup">${online?'Exit Duel':'End match'}</button>`:'<button class="go" id="next">Next round</button>');
   $('result').classList.add('on');
   setTimeout(()=>$('result').scrollIntoView({block:'nearest',behavior:'smooth'}),350);
   $('msg').textContent='';
   const nb=$('next')||$('again');nb.focus();
 }
-const DUEL_OVER_BTNS='<button class="go" id="again">Play Again</button><button class="ghost" id="mset">Change Match Settings</button><button class="ghost" id="toSetup">Exit Duel</button>';
+const duelOverBtns=()=>'<button class="go" id="again">Play Again</button>'+(NET.me===0?'<button class="ghost" id="mset">Change Match Settings</button>':'')+'<button class="ghost" id="toSetup">Exit Duel</button>';
 document.addEventListener('click',e=>{
   const id=e.target.id;
-  if(id==='mset'&&G&&G.mode==='online'){openMatchSettings();return}
+  if(id==='mset'&&G&&G.mode==='online'&&NET.me===0){openMatchSettings();return}
   if(id==='next'||id==='again'){
     if(G.mode==='online'){
       // keep the keyboard up while we wait for the other player
@@ -645,6 +645,7 @@ function showLobby(code,host){
   drawPeople();
 }
 function drawLobbyTo(){
+  if(NET.me>0){const host=NET.names[0]||'The challenger';$('lobbyTo').innerHTML=`<p class="note" style="margin:0">${esc(lenLabel((NET.settings||{}).to??3))} · set by ${esc(host)}</p>`;$('lobbyTo').onclick=null;return}
   seg($('lobbyTo'),LEN_OPTS,()=>(NET.settings||{}).to??S.to,v=>{const to=v==='inf'?v:+v;NET.settings={...(NET.settings||{}),to};net({t:'settings',settings:{to}})});
 }
 function openMatchSettings(){
@@ -690,7 +691,7 @@ function onNet(m){
       if(m.phase==='lobby')lobbyStatus(NET.names[1-NET.me]?`${NET.names[1-NET.me]} is here. Tap I'm ready.`:(NET.host?'Waiting for your opponent to open the link…':'Connecting…'));
       break;
     case 'names':
-      NET.names=m.names;drawPeople();
+      NET.names=m.names;drawPeople();if(NET.me>0)drawLobbyTo();
       if(!$('lobby').hidden&&NET.names[1-NET.me])lobbyStatus(`${NET.names[1-NET.me]} is here. Tap I'm ready.`);
       if(G&&G.mode==='online'){G.bot_={name:NET.names[1-NET.me]||'Partner',short:shortName(NET.names[1-NET.me])};$('botName').firstChild.textContent=G.bot_.short;if(m.back)$('msg').textContent=`${G.bot_.name} is back.`}
       break;
@@ -701,8 +702,8 @@ function onNet(m){
       NET.settings=m.settings;drawLobbyTo();
       const who=m.by===NET.me?'You':(NET.names[m.by]||'Your opponent'),lab=lenLabel(m.settings.to);
       $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');$('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
-      lobbyStatus(`${who} set the match to ${lab}. Tap I'm ready.`);
-      if(G&&G.mode==='online'){G.to=m.settings.to;if(G.matchOver&&!$('game').hidden){$('rBtns').innerHTML=DUEL_OVER_BTNS;$('rSub').textContent=`${who} set the next match to ${lab}.`}}
+      lobbyStatus(`${who} set the match to ${lab}. Tap I'm ready.`);drawPeople();
+      if(G&&G.mode==='online'){G.to=m.settings.to;if(G.matchOver&&!$('game').hidden){$('rBtns').innerHTML=duelOverBtns();$('rSub').textContent=`${who} set the next match to ${lab}.`}}
       break}
     case 'round':onlineRound(m);break;
     case 'opp':if(G&&G.mode==='online'&&G.live){if(m.n>0){danger(true,Math.min(m.n,7),7);tone(1200,.03,'square',.02)}else danger(false)}break;
