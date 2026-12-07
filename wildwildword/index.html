@@ -87,14 +87,19 @@ body.playing #gearBtn{display:none}
 </style>
 <section id="setup" class="setup">
   <div class="card px">
-    <h2>Pick your outlaw</h2>
-    <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
-    <div class="seg" id="diffSeg"></div>
+    <h2>Choose your duel</h2>
+    <div class="seg" id="modeSeg"></div>
+    <div id="botOpts">
+      <div class="fam">Pick your outlaw</div>
+      <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
+      <div class="seg" id="diffSeg"></div>
+    </div>
+    <p id="friendOpts" style="margin-top:14px" hidden>You'll get a link to text a friend. Your match length is used for the duel.</p>
     <div class="fam">Match length</div>
     <div class="seg" id="toSeg"></div>
   </div>
-  <button class="go" id="startBtn">Duel the bot</button>
-  <button class="go alt" id="duelBtn">Challenge a friend</button>
+  <button class="go" id="startBtn">Start the duel</button>
+  <button class="go" id="duelBtn" hidden>Challenge a friend</button>
 </section>
 
 <style>
@@ -305,10 +310,8 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const fits=(w,picks)=>picks.every(p=>WHEELS[p.key]&&WHEELS[p.key].test(w,p.v));
 
 // Pick 2 cylinders and values that have at least 3 fresh answers among the common words.
-// avoid: last round's cylinders, so every round brings two different ones.
-function makePuzzle(poolKeys,smart,used,words,k=2,avoid=[]){
-  const all=poolKeys.filter(x=>WHEELS[x]),fresh=all.filter(x=>!avoid.includes(x));
-  const pool=fresh.length>=k?fresh:all;let best=null;
+function makePuzzle(poolKeys,smart,used,words,k=2){
+  const pool=poolKeys.filter(x=>WHEELS[x]);let best=null;
   for(let tries=0;tries<400;tries++){
     let keys;
     if(smart){
@@ -368,7 +371,7 @@ fetch('dict.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{
 const DUEL_SERVER='';
 
 const BOTS={easy:{name:'Dusty',short:'DUSTY',t:[5.5,9.5],fail:.25,type:380},medium:{name:'Ruby Rattler',short:'RUBY',t:[3.8,7.5],fail:.12,type:300},hard:{name:'Kid Lightning',short:'KID',t:[2.2,4.6],fail:.04,type:220}};
-const S={diff:'medium',to:5,theme:'auto',name:''};
+const S={mode:'bot',diff:'medium',to:5,theme:'auto',name:''};
 try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of Object.keys(S))if(k in o)S[k]=o[k]}catch(e){}
 const save=()=>{try{localStorage.qdS=JSON.stringify(S)}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -378,6 +381,9 @@ function seg(el,opts,get,set){
   el.innerHTML=opts.map(([v,l])=>`<button aria-pressed="${get()==v}" data-v="${v}">${l}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);save();seg(el,opts,get,set)};
 }
+function drawMode(){const bot=S.mode!=='friend';$('botOpts').hidden=!bot;$('friendOpts').hidden=bot;$('startBtn').hidden=!bot;$('duelBtn').hidden=bot}
+seg($('modeSeg'),[['bot','Practice vs bot'],['friend','Friend duel']],()=>S.mode,v=>{S.mode=v;drawMode()});
+drawMode();
 seg($('diffSeg'),[['easy','Dusty · Easy'],['medium','Ruby · Med'],['hard','The Kid · Hard']],()=>S.diff,v=>S.diff=v);
 if(![1,2,3,5,'inf'].includes(S.to))S.to=3;
 seg($('toSeg'),[['1','Quickdraw'],['2','Best of 3'],['3','Best of 5'],['5','Best of 9'],['inf','Endless']],()=>S.to,v=>S.to=v==='inf'?v:+v);
@@ -465,8 +471,7 @@ function resetRoundUI(){
 function nextRound(){
   clearTimers();
   G.round++;
-  const pz=makePuzzle(Object.keys(WHEELS),true,G.used,WORDS,2,G.lastKeys||[]);
-  if(pz)G.lastKeys=pz.picks.map(p=>p.key);
+  const pz=makePuzzle(Object.keys(WHEELS),true,G.used,WORDS);
   if(!pz){$('msg').textContent='No playable combo.';return}
   G.pz=pz;resetRoundUI();
   $('msg').textContent='ROUND '+G.round;
