@@ -2,3 +2,5 @@ wrangler.jsonc
 .assetsignore
 README.md
 .git
+src
+test

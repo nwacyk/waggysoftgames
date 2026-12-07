@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/assets/lb.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nucleus</title>
 <meta name="theme-color" content="#0c1a24">
@@ -196,6 +197,7 @@ button{font:inherit;cursor:pointer;color:inherit}
     <div class="missed" id="missed"></div>
     <button class="btn" id="again">Play again</button>
     <button type="button" class="btn alt" id="retry">Try again with a different bonus letter</button>
+    <div id="lbslot"></div>
     <div id="endTopWrap" hidden style="margin-top:22px"><p style="margin-bottom:6px">Your top 3</p><ol class="t3" id="endTop"></ol></div>
     <button type="button" class="ghost" id="toHome">Home</button>
   </div>
@@ -271,6 +273,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .view[hidden]{display:none}
 .mlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .mlist button{width:100%;min-height:52px;text-align:left;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--field);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.mlist a{width:100%;min-height:52px;box-sizing:border-box;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--field);font-weight:600;display:flex;justify-content:space-between;align-items:center;color:inherit;text-decoration:none}
 .mlist button small{color:var(--mute);font-weight:400}
 .set{margin:0 0 20px}
 .set h4{margin:0 0 8px;font-size:14px;font-weight:600}
@@ -311,6 +314,8 @@ button{font:inherit;cursor:pointer;color:inherit}
       <li><button type="button" id="mHome">Home</button></li>
       <li><button type="button" id="mTop" data-view="vTop">Top scores</button></li>
       <li><button type="button" data-view="vHow">How to play</button></li>
+      <li><button type="button" id="mLb">Leaderboard</button></li>
+      <li><a href="/">More games <small>waggysoft.net</small></a></li>
     </ul>
     <div class="msets">
     <div class="set"><h4>Theme</h4><div class="swatches" id="sPal"></div></div>
@@ -453,7 +458,7 @@ document.addEventListener("pointerdown",()=>SND.unlock(),true);
 document.addEventListener("keydown",()=>SND.unlock(),true);
 for(const b of document.querySelectorAll('[data-key="music"] button'))b.addEventListener("click",()=>setTimeout(()=>SND.setMusic(S.music)));
 
-let DICT=null,WORDS=[],start="",bonus="",mult=1,pool={},letters=new Set(),repeat=false,minLen=3,total=60;
+let roundId=0,DICT=null,WORDS=[],start="",bonus="",mult=1,pool={},letters=new Set(),repeat=false,minLen=3,total=60;
 let POSS=[],maxPts=0,bestW=null,gotMax=false,SPARKS=[],gameMode="classic",lad=null,pairEl=null,MASKW=null;
 let used=new Map(),score=0,left=60,tick=null,running=false,paused=false,P=[],scale=1,lastStart="",tiles=[],cur=[],angle=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -654,7 +659,7 @@ function newLadder(n,keep){
     list.sort((a,b)=>b.poss.length-a.poss.length);
     lad={base,list,n,bonus:false};
   }
-  lad.i=0;lad.total=0;
+  lad.i=0;lad.total=0;lad.id=Date.now();if(window.WS)WS.start("nucleus","catalyst-"+n+(S.ladBonus?"b":""));
   $("modes").hidden=true;$("end").hidden=true;$("pick").hidden=true;$("home").hidden=true;
   startLevel(true);
 }
@@ -742,6 +747,8 @@ function ladderEnd(won){
   const cats=won?[]:lad.list[lad.i].poss.filter(w=>w.length===8&&maskOf(w)===maskOf(lad.base+lad.list[lad.i].p));
   $("missLbl").textContent=won?"":`${cats.length?`The Catalyst was ${cats.join(" or ")}. `:""}Words you could have used with ${lad.base} + ${lad.list[lad.i].p}`;
   $("missed").innerHTML=miss.map(w=>`<span>${esc(w)} <small>${ptsFor(w)}</small></span>`).join("");
+  if(window.WS)WS.post($("lbslot"),{game:"nucleus",mode:"catalyst-"+key,board:cleared>0||lad.total>0?"catalyst-"+key:null,key:"nuc-lad-"+lad.id,score:cleared*1e6+lad.total,
+    stats:{cleared,levels:n,total:lad.total},summary:`${cleared}/${n} levels · total score ${lad.total}`,btnClass:"ghost"});
   setTimeout(()=>{$("end").hidden=false;$("again").focus()},won?300:600);
 }
 
@@ -783,7 +790,7 @@ function setTime(){$("time").textContent=left;$("time").classList.toggle("low",l
 function stopClock(){clearInterval(tick);tick=null}
 function runClock(){stopClock();tick=setInterval(()=>{if(paused)return;left--;setTime();if(left>0&&left<=5)SND.tick(left);if(left<=0){stopClock();end()}},1000)}
 function begin(){
-  SND.start();
+  SND.start();roundId=Date.now();if(window.WS)WS.start("nucleus","classic");
   gameMode="classic";pairEl=null;$("scoreLbl").textContent="Score";
   repeat=false;minLen=3;total=60;
   pool=count(start);pool[bonus]=(pool[bonus]||0)+1;letters=new Set([...start,bonus]);
@@ -811,6 +818,8 @@ function end(){
   $("endSub").textContent=`${used.size} of ${all.length} possible words · best ${best}`;
   const miss=all.filter(w=>!used.has(w)).sort((a,b)=>ptsFor(b)-ptsFor(a)||a.localeCompare(b)).slice(0,10);
   $("missed").innerHTML=miss.map(w=>`<span class="${w.includes(bonus)?"bon":""}">${esc(w)} <small>${ptsFor(w)}</small></span>`).join("")||"<span>You found them all</span>";
+  if(window.WS)WS.post($("lbslot"),{game:"nucleus",mode:"classic",board:score>0?"classic":null,key:"nuc-"+roundId,score,
+    stats:{words:used.size,possible:all.length,best:bestW?bestW.w:"",bestPts:bestW?bestW.p:0,start,bonus},summary:`${score} points · ${used.size} word${used.size===1?"":"s"}`,btnClass:"ghost"});
   setTimeout(()=>{$("end").hidden=false;$("again").focus()},600);
 }
 
@@ -889,6 +898,7 @@ $("menu").addEventListener("click",e=>{
 $("mResume").addEventListener("click",closeMenu);
 $("mNew").addEventListener("click",()=>{closeMenu();openModes()});
 $("mHome").addEventListener("click",()=>{closeMenu();goHome()});
+$("mLb").addEventListener("click",()=>{closeMenu();if(window.WS)WS.openBoards("nucleus",gameMode==="ladder"&&lad?"catalyst-"+lad.n+(lad.bonus?"b":""):"classic")});
 $("homeMenu").addEventListener("click",openMenu);
 $("toHome").addEventListener("click",goHome);
 $("pickBack").addEventListener("click",goHome);

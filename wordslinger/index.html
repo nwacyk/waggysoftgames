@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/assets/lb.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wordslinger</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -104,7 +105,9 @@ body.playing #gearBtn{display:none}
   </div>
   <button class="go" id="startBtn">Start the Duel</button>
   <button class="go" id="duelBtn" hidden>Start the Duel</button>
+  <div class="rowb wsl-links"><button type="button" class="ghost" data-lb>Leaderboard</button><a class="ghost" href="/">More games</a></div>
 </section>
+<style>.wsl-links{display:flex;gap:10px;flex-wrap:wrap}.wsl-links>*{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none}#result .wsl-join{font:18px var(--vt)}#result .wsl-join .wsl-jbtn{font:10px var(--px)}</style>
 
 <style>
 .go.alt{background:#2a1504;color:var(--gold)}
@@ -219,6 +222,10 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;position:rel
     <p>Auto follows your phone's light or dark setting.</p>
     <div class="seg" id="themeSeg"></div>
   </div>
+  <div class="card px">
+    <h2>More</h2>
+    <div class="rowb wsl-links"><button type="button" class="ghost" data-lb>Leaderboard</button><a class="ghost" href="/">More games</a></div>
+  </div>
   <p class="note" id="sheetNote" style="color:#ffeccc;text-align:center;margin:0"></p>
  </div>
 </div>
@@ -286,6 +293,7 @@ body.kb .mini{display:block;text-align:center}
     <div id="rSub" class="note"></div>
     <div class="ans" id="rAns"></div>
     <div class="rowb" id="rBtns"></div>
+    <div id="lbslot"></div>
   </div>
 </section>
 
@@ -497,7 +505,7 @@ function showSetup(){
 }
 function startMatch(){
   clearTimers();
-  G={mode:'bot',you:0,bot:0,round:0,used:new Set(),bot_:BOTS[S.diff],to:S.to,tlim:curTlim()};
+  G={mode:'bot',id:Date.now(),diff:S.diff,draws:[],you:0,bot:0,round:0,used:new Set(),bot_:BOTS[S.diff],to:S.to,tlim:curTlim()};if(window.WS)WS.start('wordslinger','bot-'+S.diff);
   $('botName').innerHTML=G.bot_.short+'<b id="sBot">0</b>';
   showGame();updScore();nextRound();
 }
@@ -506,7 +514,7 @@ function updScore(){$('sYou').textContent=G.you;$('sBot').textContent=G.bot;$('m
 let TLIM=10;   // seconds per round, 0 = no timer
 function resetRoundUI(){
   G.live=false;G.over=false;G.pending=null;
-  $('result').classList.remove('on');
+  $('result').classList.remove('on');$('lbslot').innerHTML='';
   danger(false);
   const g=$('guess');g.value='';g.disabled=false;g.placeholder='Wait for the draw';lock(true);g.focus({preventScroll:true});$('cd').className='cd';g.classList.remove('missed');
   $('timer').style.transition='none';$('timer').style.transform='scaleX(1)';$('secs').textContent=TLIM?TLIM.toFixed(1):'∞';document.querySelector('.clock').classList.remove('hot');$('skipBtn').hidden=TLIM>0;$('skipBtn').disabled=false;$('skipBtn').textContent='Skip round';
@@ -652,6 +660,12 @@ function endRound(who,word,note='',both=null,x=null){
   $('rAns').innerHTML=`<span class="lead">${full.toLocaleString()} valid words, e.g.</span>`+sample.map(w=>`<span class="${w===word?'hit':''}">${esc(w)}</span>`).join('');
   const online=G.mode==='online';
   $('rBtns').innerHTML=matchOver?(online?duelOverBtns():'<button class="go" id="again">Rematch</button><button class="ghost" id="toSetup">Main menu</button>'):(endless?`<button class="go" id="next">Next round</button><button class="ghost" id="toSetup">${online?'Exit Duel':'End match'}</button>`:'<button class="go" id="next">Next round</button>');
+  if(who==='you'&&secs&&G.draws)G.draws.push(+secs);
+  if(matchOver&&window.WS){
+    const won=G.you>G.bot,d=G.draws||[],avg=d.length?Math.round(d.reduce((a,b)=>a+b,0)/d.length*100)/100:0,bot=G.mode==='bot';
+    WS.post($('lbslot'),{game:'wordslinger',mode:bot?'bot-'+G.diff:'friend',board:bot&&won&&d.length?'bot-'+G.diff:null,key:'ws-'+(G.id||Date.now())+'-'+G.round,score:avg,
+      stats:{you:G.you,bot:G.bot,bestOf:G.to*2-1,fastest:d.length?Math.min(...d):0,rounds:G.round},summary:`avg draw ${avg.toFixed(1)}s · won ${G.you}–${G.bot} vs ${G.bot_.name}`,btnClass:'ghost'});
+  }
   $('result').classList.add('on');
   setTimeout(()=>$('result').scrollIntoView({block:'nearest',behavior:'smooth'}),350);
   $('msg').textContent='';
@@ -678,6 +692,7 @@ $('skipBtn').onclick=()=>{
   if(G.mode==='online'){net({t:'skip'});$('skipBtn').disabled=true;$('skipBtn').textContent='Skip asked';$('msg').textContent=`Waiting for ${G.bot_.name} to skip too…`;return}
   endRound(null,null,'Round skipped. No points this round.');
 };
+document.addEventListener('click',e=>{if(e.target.closest('[data-lb]')&&window.WS){if(!$('sheet').hidden)closeSheet();WS.openBoards('wordslinger','bot-'+((G&&G.diff)||S.diff))}});
 $('startBtn').onclick=()=>{try{AC=AC||new AudioContext()}catch(e){}startMatch()};
 
 // ---------- friend duels ----------
@@ -783,7 +798,7 @@ const shortName=n=>(n||'Partner').toUpperCase().slice(0,6);
 function onlineRound(m){
   if(!G||G.mode!=='online'){
     clearTimers();
-    G={mode:'online',you:0,bot:0,round:0,used:new Set(),to:m.settings?m.settings.to:3};
+    G={mode:'online',id:Date.now(),draws:[],you:0,bot:0,round:0,used:new Set(),to:m.settings?m.settings.to:3};
   }
   if(G.round===m.n&&G.pz&&!G.over)return; // already playing this round (reconnect)
   clearTimers();
@@ -821,7 +836,8 @@ $('readyBtn').onclick=()=>{
   // Switch to the game screen now, so the iPhone keyboard opens from this tap.
   const opp=NET.names[1-NET.me];
   clearTimers();
-  G={mode:'online',you:0,bot:0,round:0,used:new Set(),to:(NET.settings||{}).to||3,over:true,locked:true,bot_:{name:opp||'Partner',short:shortName(opp)}};
+  if(window.WS)WS.start('wordslinger','friend');
+  G={mode:'online',id:Date.now(),draws:[],you:0,bot:0,round:0,used:new Set(),to:(NET.settings||{}).to||3,over:true,locked:true,bot_:{name:opp||'Partner',short:shortName(opp)}};
   $('botName').innerHTML=esc(G.bot_.short)+'<b id="sBot">0</b>';updScore();
   showGame();$('drums').innerHTML='';$('rules').innerHTML='';$('result').classList.remove('on');
   const g=$('guess');g.disabled=false;g.value='';g.placeholder='Waiting…';lock(true);g.focus({preventScroll:true});

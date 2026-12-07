@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Play stats — WaggySoft</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<style>
+:root{color-scheme:light;--surface:#ffffff;--page:#F3F4F6;--line:#E3E5E8;--grid:#ECEEF1;--text:#191919;--text2:#5C636E;--accent:#1840C8;--g1:#257de0;--g2:#f47230;--g3:#00b894;--bad:#c81e3a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{margin:0;font-size:22px}h1 small{display:block;font-size:13px;font-weight:500;color:var(--text2)}
+h2{margin:0 0 2px;font-size:16px}
+.sub{margin:0 0 12px;color:var(--text2);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:3px}
+.seg button{border:0;background:none;padding:8px 12px;border-radius:7px;font:600 13px system-ui;color:var(--text2);cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 14px;min-height:42px;font:600 13px system-ui;color:var(--text);cursor:pointer}
+.btn:hover{border-color:#C9CDD3}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tile small{display:block;color:var(--text2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tile b{display:block;font-size:28px;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--text2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.grid2 .card{margin-bottom:0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text2);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:11px system-ui;fill:var(--text2)}
+.tip{position:absolute;pointer-events:none;background:#191919;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));opacity:0;transition:opacity .1s;z-index:5}
+.tip.on{opacity:1}.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--text2);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.hidden-row td{color:#9AA0A8;text-decoration:line-through}
+.hidden-row td:last-child{text-decoration:none}
+.link{border:0;background:none;color:var(--accent);font:600 13px system-ui;cursor:pointer;padding:4px}
+.toggle{float:right;margin-top:-2px}
+.login{max-width:380px;margin:12vh auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}
+.login label{display:block;font-weight:600;margin:14px 0 6px}
+.login input{width:100%;min-height:44px;border:1px solid #C9CDD3;border-radius:10px;padding:8px 12px;font:15px system-ui}
+.login .btn{margin-top:12px;width:100%;background:var(--accent);color:#fff;border-color:var(--accent)}
+.err{color:var(--bad);font-weight:600;font-size:13px}
+.empty{color:var(--text2);padding:20px 0;text-align:center}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <h1>WaggySoft play stats<small>Internal. Enter the admin key you set in Cloudflare.</small></h1>
+  <form id="lf">
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <p class="err" id="lerr" hidden></p>
+    <button class="btn" type="submit">Open dashboard</button>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <h1>Play stats<small id="gen">Loading…</small></h1>
+    <div class="bar">
+      <div class="seg" id="range" role="group" aria-label="Date range"><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button></div>
+      <button class="btn" id="reload">Refresh</button>
+      <button class="btn" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <button class="link toggle" data-table="daily">Show table</button>
+    <h2>Plays per day</h2>
+    <p class="sub">Rounds started, by game, in your local time zone.</p>
+    <div class="legend" id="leg"></div>
+    <div class="chart" id="daily"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Games</h2><p class="sub" id="gsub"></p>
+      <div class="tscroll" id="games"></div>
+    </section>
+    <section class="card">
+      <button class="link toggle" data-table="hours">Show table</button>
+      <h2>Time of day</h2><p class="sub">Rounds started by hour, all games.</p>
+      <div class="chart" id="hours"></div>
+    </section>
+  </div>
+  <div style="height:14px"></div>
+  <div class="grid2">
+    <section class="card">
+      <h2>Modes</h2><p class="sub">Started and finished rounds per mode.</p>
+      <div class="tscroll" id="modes"></div>
+    </section>
+    <section class="card">
+      <h2>Leaderboards</h2><p class="sub">Rounds that could go on a board, and how many did.</p>
+      <div class="tscroll" id="boards"></div>
+    </section>
+  </div>
+  <div style="height:14px"></div>
+  <section class="card">
+    <h2>Latest leaderboard names</h2>
+    <p class="sub">Hide a name and it disappears from every leaderboard straight away. You can show it again.</p>
+    <div class="tscroll" id="recent"></div>
+  </section>
+</div>
+
+<script src="/assets/lb.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = WS.esc;
+const GAMES = { 'jellybean-jar': ['Jellybean Jar', 'var(--g1)'], nucleus: ['Nucleus', 'var(--g2)'], wordslinger: ['Wordslinger', 'var(--g3)'] };
+const ORDER = Object.keys(GAMES);
+const nf = (n) => (n == null ? '–' : Number(n).toLocaleString('en-US'));
+const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '–');
+const dur = (s) => (s == null ? '–' : s < 60 ? Math.round(s) + 's' : Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's');
+let key = null, days = 30, data = null;
+try { key = localStorage.getItem('waggysoft-admin'); } catch (e) {}
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api/admin/' + path, { ...opts, headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; }
+  return j;
+}
+function showLogin(msg) {
+  $('app').hidden = true; $('login').hidden = false;
+  $('lerr').hidden = !msg; $('lerr').textContent = msg || '';
+  $('key').focus();
+}
+$('lf').onsubmit = (e) => { e.preventDefault(); key = $('key').value.trim(); try { localStorage.setItem('waggysoft-admin', key); } catch (x) {} load(); };
+$('logout').onclick = () => { try { localStorage.removeItem('waggysoft-admin'); } catch (x) {} key = null; $('key').value = ''; showLogin(); };
+$('reload').onclick = () => load();
+$('range').onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) { days = +b.dataset.d; load(); } };
+
+async function load() {
+  if (!key) return showLogin();
+  document.querySelectorAll('#range button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.d === days));
+  $('gen').textContent = 'Loading…';
+  try {
+    data = await api(`summary?days=${days}&tz=${-new Date().getTimezoneOffset()}`);
+  } catch (e) {
+    if (e.status === 401) return showLogin('That key didn’t work.');
+    if (e.status === 503) return showLogin(e.message === 'ADMIN_KEY secret is not set' ? 'The ADMIN_KEY secret isn’t set in Cloudflare yet.' : e.message);
+    $('app').hidden = false; $('login').hidden = true; $('gen').textContent = 'Couldn’t load: ' + e.message; return;
+  }
+  $('login').hidden = true; $('app').hidden = false;
+  render();
+}
+
+function render() {
+  const d = data, t = d.totals;
+  $('gen').textContent = `Last ${d.days} days · updated ${new Date(d.generated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  const tiles = [
+    ['Plays today', t.starts1, `${nf(t.players1)} players`],
+    ['Plays, 7 days', t.starts7, `${nf(t.players7)} players`],
+    [`Plays, ${d.days} days`, t.starts, `${nf(t.players)} players`],
+    ['Finished', t.finishes, `${pct(t.finishes, t.starts)} of rounds started`],
+    ['Returning players', d.returning, `played on 2+ days of ${nf(t.players)}`],
+    ['Leaderboard posts', t.joins, `${pct(t.joins, t.finishes)} of finished rounds`],
+  ];
+  $('tiles').innerHTML = tiles.map(([l, v, s]) => `<div class="tile"><small>${l}</small><b>${nf(v || 0)}</b><span>${s}</span></div>`).join('');
+  $('leg').innerHTML = ORDER.map((g) => `<span><i style="background:${GAMES[g][1]}"></i>${GAMES[g][0]}</span>`).join('');
+  dailyChart(); hoursChart(); tables();
+}
+
+// ---------- charts ----------
+function niceMax(v) { if (v <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return v; }
+function tip(el) { let t = el.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; el.appendChild(t); } return t; }
+function axis(W, H, P, max, fmtY) {
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = (max / 4) * i, y = H - P.b - ((H - P.t - P.b) * i) / 4;
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="var(--grid)" stroke-width="1"/><text x="${P.l - 8}" y="${y + 4}" text-anchor="end">${fmtY(v)}</text>`;
+  }
+  return g;
+}
+const barPath = (x, y, w, h, r) => { r = Math.min(r, w / 2, h); return h <= 0 ? '' : `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+
+function dailyDays() {
+  const out = [], tz = data.tz, end = new Date(data.generated + tz * 60e3);
+  for (let i = data.days - 1; i >= 0; i--) out.push(new Date(end.getTime() - i * 864e5).toISOString().slice(0, 10));
+  return out;
+}
+let tableMode = {};
+function dailyChart() {
+  const el = $('daily'), daysL = dailyDays(), by = {};
+  for (const r of data.daily) (by[r.day] ??= {})[r.game] = r.starts;
+  if (tableMode.daily) {
+    el.innerHTML = `<div class="tscroll"><table><thead><tr><th>Day</th>${ORDER.map((g) => `<th class="n">${GAMES[g][0]}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${daysL.slice().reverse().map((day) => { const r = by[day] || {}; return `<tr><td>${day}</td>${ORDER.map((g) => `<td class="n">${nf(r[g] || 0)}</td>`).join('')}<td class="n">${nf(ORDER.reduce((s, g) => s + (r[g] || 0), 0))}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return;
+  }
+  const W = 1100, H = 280, P = { l: 44, r: 8, t: 12, b: 26 };
+  const totals = daysL.map((day) => ORDER.reduce((s, g) => s + ((by[day] || {})[g] || 0), 0));
+  const max = niceMax(Math.max(1, ...totals));
+  const n = daysL.length, band = (W - P.l - P.r) / n, bw = Math.min(24, Math.max(2, band - 2));
+  const y = (v) => ((H - P.t - P.b) * v) / max;
+  let marks = '', hits = '', labels = '';
+  const every = Math.ceil(n / 10);
+  daysL.forEach((day, i) => {
+    const x = P.l + i * band + (band - bw) / 2; let base = H - P.b; const r = by[day] || {};
+    const present = ORDER.filter((g) => r[g]);
+    present.forEach((g, k) => {
+      const h = y(r[g]); const top = k === present.length - 1;
+      const gap = k > 0 ? 2 : 0; const hh = Math.max(0, h - gap);
+      marks += top ? `<path d="${barPath(x, base - gap - hh, bw, hh, 4)}" fill="${GAMES[g][1]}"/>` : `<rect x="${x}" y="${base - gap - hh}" width="${bw}" height="${hh}" fill="${GAMES[g][1]}"/>`;
+      base -= h;
+    });
+    hits += `<rect x="${P.l + i * band}" y="${P.t}" width="${band}" height="${H - P.t - P.b}" fill="transparent" data-i="${i}"/>`;
+    if (i % every === 0 || i === n - 1) labels += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${day.slice(5).replace('-', '/')}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plays per day by game">${axis(W, H, P, max, nf)}<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="#C9CDD3"/>${marks}${labels}<g class="hits">${hits}</g></svg>`;
+  const tp = tip(el), svg = el.querySelector('svg');
+  svg.addEventListener('pointermove', (e) => {
+    const h = e.target.closest('[data-i]'); if (!h) { tp.classList.remove('on'); return; }
+    const i = +h.dataset.i, day = daysL[i], r = by[day] || {}, box = svg.getBoundingClientRect(), sx = box.width / W;
+    tp.innerHTML = `<b>${new Date(day + 'T12:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</b><br>${ORDER.map((g) => `<i style="background:${GAMES[g][1]}"></i>${GAMES[g][0]}: ${nf(r[g] || 0)}`).join('<br>')}<br>Total: <b>${nf(totals[i])}</b>`;
+    tp.style.left = Math.min(box.width - 80, Math.max(80, (P.l + i * band + band / 2) * sx)) + 'px';
+    tp.style.top = (H - P.b - y(totals[i])) * sx + 'px'; tp.classList.add('on');
+  });
+  svg.addEventListener('pointerleave', () => tp.classList.remove('on'));
+}
+function hoursChart() {
+  const el = $('hours'), by = Array(24).fill(0);
+  for (const r of data.hours) by[r.hour] = r.starts;
+  const hl = (h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
+  if (tableMode.hours) {
+    el.innerHTML = `<div class="tscroll"><table><thead><tr><th>Hour</th><th class="n">Plays</th></tr></thead><tbody>${by.map((v, h) => `<tr><td>${hl(h)}</td><td class="n">${nf(v)}</td></tr>`).join('')}</tbody></table></div>`;
+    return;
+  }
+  const W = 560, H = 220, P = { l: 40, r: 6, t: 10, b: 24 }, max = niceMax(Math.max(1, ...by)), band = (W - P.l - P.r) / 24, bw = Math.min(16, band - 2);
+  let m = '', hits = '', lab = '';
+  by.forEach((v, h) => {
+    const x = P.l + h * band + (band - bw) / 2, hh = ((H - P.t - P.b) * v) / max;
+    if (hh > 0) m += `<path d="${barPath(x, H - P.b - hh, bw, hh, 4)}" fill="var(--g1)"/>`;
+    hits += `<rect x="${P.l + h * band}" y="${P.t}" width="${band}" height="${H - P.t - P.b}" fill="transparent" data-h="${h}"/>`;
+    if (h % 3 === 0) lab += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${hl(h)}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plays by hour of day">${axis(W, H, P, max, nf)}<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="#C9CDD3"/>${m}${lab}<g>${hits}</g></svg>`;
+  const tp = tip(el), svg = el.querySelector('svg');
+  svg.addEventListener('pointermove', (e) => {
+    const t = e.target.closest('[data-h]'); if (!t) { tp.classList.remove('on'); return; }
+    const h = +t.dataset.h, box = svg.getBoundingClientRect(), sx = box.width / W;
+    tp.innerHTML = `<b>${hl(h)}–${hl((h + 1) % 24)}</b><br>${nf(by[h])} plays`;
+    tp.style.left = Math.min(box.width - 60, Math.max(60, (P.l + h * band + band / 2) * sx)) + 'px';
+    tp.style.top = (H - P.b - ((H - P.t - P.b) * by[h]) / max) * sx + 'px'; tp.classList.add('on');
+  });
+  svg.addEventListener('pointerleave', () => tp.classList.remove('on'));
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-table]'); if (!b || !data) return;
+  const k = b.dataset.table; tableMode[k] = !tableMode[k]; b.textContent = tableMode[k] ? 'Show chart' : 'Show table';
+  k === 'daily' ? dailyChart() : hoursChart();
+});
+
+// ---------- tables ----------
+const gname = (g) => `<span class="dot" style="background:${(GAMES[g] || [, '#999'])[1]}"></span>${esc((GAMES[g] || [g])[0])}`;
+function tables() {
+  const d = data, sess = Object.fromEntries(d.sessions.map((s) => [s.game, s.secs]));
+  const games = ORDER.map((g) => d.games.find((r) => r.game === g) || { game: g });
+  $('gsub').textContent = `Last ${d.days} days. Time is from start to finish of a round.`;
+  $('games').innerHTML = `<table><thead><tr><th>Game</th><th class="n">Plays</th><th class="n">Finished</th><th class="n">Players</th><th class="n">Posts</th><th class="n">Avg round</th></tr></thead><tbody>${games.map((r) => `<tr><td>${gname(r.game)}</td><td class="n">${nf(r.starts || 0)}</td><td class="n">${nf(r.finishes || 0)} <small>(${pct(r.finishes, r.starts)})</small></td><td class="n">${nf(r.players || 0)}</td><td class="n">${nf(r.joins || 0)}</td><td class="n">${dur(sess[r.game])}</td></tr>`).join('')}</tbody></table>`;
+  $('modes').innerHTML = d.modes.length ? `<table><thead><tr><th>Game</th><th>Mode</th><th class="n">Started</th><th class="n">Finished</th></tr></thead><tbody>${d.modes.map((r) => `<tr><td>${gname(r.game)}</td><td>${esc(r.mode)}</td><td class="n">${nf(r.starts || 0)}</td><td class="n">${nf(r.finishes || 0)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No plays yet.</p>';
+  const fmtScore = (r, v) => (v == null ? '–' : r.game === 'wordslinger' ? Number(v).toFixed(2) + 's' : r.board.startsWith('catalyst') ? Math.floor(v / 1e6) + ' lvls' : nf(Math.round(v)));
+  $('boards').innerHTML = d.boards.length ? `<table><thead><tr><th>Board</th><th class="n">Rounds</th><th class="n">Posted</th><th class="n">Average</th><th class="n">Best</th></tr></thead><tbody>${d.boards.map((r) => `<tr><td>${gname(r.game)}<br><small>${esc(WS.GAMES[r.game] ? WS.GAMES[r.game].label(r.board) : r.board)}</small></td><td class="n">${nf(r.plays)}</td><td class="n">${nf(r.entries)}</td><td class="n">${fmtScore(r, r.avg)}</td><td class="n">${fmtScore(r, r.dir === 'ASC' ? r.lo : r.hi)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No leaderboard rounds yet.</p>';
+  recent();
+}
+function recent() {
+  const rows = data.recent;
+  $('recent').innerHTML = rows.length ? `<table><thead><tr><th>When</th><th>Name</th><th>Game · board</th><th class="n">Score</th><th></th></tr></thead><tbody>${rows.map((r, i) => {
+    const g = WS.GAMES[r.game];
+    const e = { score: r.score, stats: r.stats };
+    return `<tr class="${r.hidden ? 'hidden-row' : ''}"><td>${new Date(r.joined_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td><td><b>${esc(r.name)}</b></td><td>${gname(r.game)} · ${esc(g ? g.label(r.board) : r.board)}</td><td class="n">${esc(g ? g.score(e, r.board) : r.score)}</td><td class="n"><button class="link" data-hide="${i}">${r.hidden ? 'Show' : 'Hide'}</button></td></tr>`;
+  }).join('')}</tbody></table>` : '<p class="empty">No one has posted to a leaderboard yet.</p>';
+}
+$('recent').onclick = async (e) => {
+  const b = e.target.closest('[data-hide]'); if (!b) return;
+  const r = data.recent[+b.dataset.hide]; b.disabled = true;
+  try { await api('hide', { method: 'POST', body: JSON.stringify({ id: r.id, hidden: !r.hidden }) }); r.hidden = r.hidden ? 0 : 1; recent(); }
+  catch (x) { b.disabled = false; alert('Couldn’t change it: ' + x.message); }
+};
+load();
+</script>
+</body>
+</html>
