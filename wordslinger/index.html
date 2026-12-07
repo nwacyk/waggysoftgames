@@ -322,12 +322,27 @@ function makePuzzle(poolKeys,smart,used,words,k=2){
       if(keys.length<k)keys=shuffle(pool).slice(0,k);
     }else keys=shuffle(pool).slice(0,k);
     const picks=keys.map(key=>({key,v:rnd(WHEELS[key].vals)}));
+    if(overlaps(picks,words))continue;
     const ans=words.filter(w=>fits(w,picks));
     const fresh=ans.filter(w=>!used.has(w));
     if(fresh.length>=3&&ans.length<=(k===2?90:60))return{picks,ans:fresh};
     if(fresh.length>=3&&(!best||fresh.length<best.ans.length))best={picks,ans:fresh};
   }
   return best;
+}
+
+// True when one cylinder (nearly) gives you the other for free, e.g. "Contains LL"
+// with "Double letter", or "Ends with G" with "Contains NG": 90%+ of the words
+// meeting one rule already meet the other.
+function overlaps(picks,words){
+  for(let i=0;i<picks.length;i++)for(let j=0;j<picks.length;j++){
+    if(i===j)continue;
+    const A=words.filter(w=>WHEELS[picks[i].key].test(w,picks[i].v));
+    if(!A.length)continue;
+    const both=A.filter(w=>WHEELS[picks[j].key].test(w,picks[j].v)).length;
+    if(both/A.length>=0.9)return true;
+  }
+  return false;
 }
 
 // Why a shot misses, or '' when it is good. fails = indexes of broken cylinders.
