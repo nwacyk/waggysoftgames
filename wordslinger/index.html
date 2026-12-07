@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordslinger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 1980s coin-op western — loud, pixel-crisp, a little silly.
+   IDEA: an arcade cabinet called WORDSLINGER; each wheel is a revolver cylinder.
+   PICTURE: two big gunmetal cylinders with brass cartridges, framed in iron with rivets.
+   COLOUR+TYPE: night desert brown, sunset orange/red stripes, brass gold, cactus green; Rye title, Press Start 2P HUD, VT323 text.
+   LAYOUT: one column, phone-first; HUD, cylinders, rules, duel, input. */
+:root{color-scheme:dark;--bg:#170c07;--wood:#2e1a10;--wood2:#3b2214;--gold:#ffc23d;--brass:#d89a2b;--sun:#ff7a1a;--red:#e63b2e;--txt:#ffeccc;--mut:#d6b48c;--ok:#4fc25f;--px:'Press Start 2P',monospace;--vt:VT323,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font:21px/1.15 var(--vt);overflow-x:clip;min-height:100vh}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(#0000 0 2px,#00000030 2px 3px),radial-gradient(130% 90% at 50% 40%,#0000 60%,#000a)}
+button{font:inherit;cursor:pointer;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px dashed var(--gold);outline-offset:3px}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(4vw,12px) 28px;position:relative}
+.px{border:3px solid #000;box-shadow:0 0 0 3px var(--gold),5px 5px 0 3px #000}
+body.day{color-scheme:light;--bg:#f1dcae;--wood:#c48c52;--wood2:#b47c44;--txt:#2a1504;--mut:#5e3a1a;--hd:#2a1504}
+body.day::after{background:repeating-linear-gradient(#0000 0 2px,#00000010 2px 3px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sky{position:relative;height:118px;overflow:hidden;background:linear-gradient(#1d0d22,#4a1426 55%,#8a2a1c)}
+body.day .sky{background:linear-gradient(#5fb4e0,#9fd3ea 50%,#f6d79a)}
+body.day .stars{display:none}
+body.day .mesa{fill:#a4532e}
+body.day .stripe{fill:#f6c27a}
+body.day .cactus{fill:#2f7a3a}
+body.day .sil{fill:#3a1e10}
+body.playing .sky{height:64px}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 max(4vw,12px);max-width:640px;margin:0 auto}
+h1{margin:0 auto 0 0;display:grid;justify-items:start;font:400 clamp(30px,10vw,42px)/.92 Rye,serif;color:var(--gold);letter-spacing:.03em;text-shadow:3px 3px 0 #000,-1px -1px 0 #000,3px 0 0 #000,0 3px 0 #000}
+h1 span{display:block;transform:scaleX(1.15);transform-origin:left center}
+h1 span:nth-child(2){margin-left:.9em}
+body.playing h1{font-size:clamp(16px,4.6vw,20px);line-height:.92}
+body.playing #gearBtn{display:none}
+.insert{margin-left:auto}
+.insert{font:10px var(--px);color:var(--txt);animation:blink 1s steps(2) infinite;text-shadow:2px 2px 0 #000}
+@keyframes blink{50%{opacity:0}}
+.score{display:flex;gap:8px;align-items:center}
+.sc{font:9px/1 var(--px);background:#000;border:2px solid var(--gold);padding:6px 8px;color:var(--mut);white-space:nowrap;text-align:center}
+.sc b{display:block;color:var(--gold);font-size:15px;margin-top:4px;font-weight:400}
+.icon{flex:none;font-size:16px!important;background:#000;border:2px solid var(--gold);width:44px;height:44px;font:12px var(--px);color:var(--gold)}
+.ground{height:10px;background:repeating-linear-gradient(90deg,#5a2f16 0 12px,#4a2612 12px 24px);border-bottom:3px solid #000}
+</style>
+<header class="sky">
+  <svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23d"/><stop offset=".6" stop-color="#ff7a1a"/><stop offset="1" stop-color="#e63b2e"/></linearGradient></defs><g class="stars" fill="#ffeccc" opacity=".8"><rect x="30" y="14" width="2" height="2"/><rect x="150" y="10" width="2" height="2"/><rect x="200" y="36" width="2" height="2"/><rect x="380" y="16" width="2" height="2"/><rect x="236" y="20" width="2" height="2"/></g><circle cx="250" cy="96" r="44" fill="url(#sun)"/><g class="stripe" fill="#4a1426"><rect x="206" y="78" width="88" height="3"/><rect x="206" y="88" width="88" height="4"/><rect x="206" y="99" width="88" height="5"/><rect x="206" y="110" width="88" height="6"/></g><path class="mesa" fill="#2a0f14" d="M0 120V96h40v-6h34v6h18v-10h40v10h22v24zM210 120v-14h34v-10h46v10h44v-8h66v22z"/><g class="sil" fill="#12090b"><rect x="255.2" y="81.8" width="16" height="6.4"/><rect x="270.4" y="82.6" width="1.6" height="4.8"/><rect x="268.8" y="78.6" width="4" height="4"/><rect x="270.4" y="77" width="3.2" height="2.4"/><rect x="272.8" y="77" width="4.8" height="3.2"/><rect x="275.2" y="80.2" width="2.4" height="0.8"/><rect x="271.2" y="75.4" width="1.6" height="1.6"/><rect x="268.8" y="88.2" width="1.6" height="8"/><rect x="266.4" y="88.2" width="1.6" height="7.2"/><rect x="258.4" y="88.2" width="1.6" height="7.2"/><rect x="256" y="88.2" width="1.6" height="8"/><rect x="252.8" y="81.8" width="2.4" height="1.6"/><rect x="252" y="83.4" width="1.6" height="6.4"/><rect x="261.6" y="73" width="4.8" height="8.8"/><rect x="262.4" y="69" width="3.2" height="4"/><rect x="260" y="68.2" width="8" height="0.8"/><rect x="261.6" y="65" width="4.8" height="3.2"/><rect x="265.6" y="75.4" width="4" height="1.6"/><rect x="268.8" y="77" width="1.6" height="2.4"/><rect x="262.4" y="81.8" width="2.4" height="4.8"/><rect x="262.4" y="85.8" width="3.2" height="1.6"/></g><g class="cactus" fill="#0f1d0d"><rect x="306.5" y="53.75" width="10.5" height="68.25"/><rect x="308.25" y="52" width="7" height="1.75"/><rect x="296" y="69.5" width="7" height="21"/><rect x="297.75" y="67.75" width="3.5" height="1.75"/><rect x="296" y="87" width="10.5" height="7"/><rect x="320.5" y="62.5" width="7" height="21"/><rect x="322.25" y="60.75" width="3.5" height="1.75"/><rect x="317" y="80" width="10.5" height="7"/></g><g class="cactus" fill="#0f1d0d"><rect x="199.6" y="98" width="3.6" height="16.8"/><rect x="196" y="102.8" width="2.4" height="6"/><rect x="196" y="107.6" width="3.6" height="2.4"/><rect x="204.4" y="100.4" width="2.4" height="6"/><rect x="203.2" y="105.2" width="3.6" height="2.4"/></g><g class="sil" fill="#12090b"><rect x="204" y="24" width="3" height="1.5"/><rect x="207" y="25.5" width="3" height="1.5"/><rect x="210" y="24" width="3" height="1.5"/></g><g class="sil" fill="#12090b"><rect x="222" y="32" width="2.4" height="1.2"/><rect x="224.4" y="33.2" width="2.4" height="1.2"/><rect x="226.8" y="32" width="2.4" height="1.2"/></g><g class="sil" fill="#12090b"><rect x="190" y="36" width="2" height="1"/><rect x="192" y="37" width="2" height="1"/><rect x="194" y="36" width="2" height="1"/></g></svg>
+  <div class="hud">
+    <h1 aria-label="Wordslinger"><span>Word</span><span>slinger</span></h1>
+    <button class="icon gear" id="gearBtn" aria-label="Settings">⚙</button>
+    <div class="score" id="score" hidden>
+      <span class="sc">1P<b id="sYou">0</b></span>
+      <span class="sc" id="botName">BOT<b id="sBot">0</b></span>
+      <button class="icon" id="gearBtn2" aria-label="Settings">⚙</button>
+      <button class="icon" id="menuBtn" aria-label="Back to setup">≡</button>
+    </div>
+  </div>
+</header>
+<div class="ground"></div>
+
+<div class="wrap">
+
+<style>
+.setup{display:grid;gap:22px;padding-top:22px}
+.card{background:repeating-linear-gradient(0deg,var(--wood) 0 18px,var(--wood2) 18px 20px);padding:16px}
+.card h2{font:400 12px/1.3 var(--px);margin:0 0 8px;color:var(--hd,var(--gold))}
+.card p{margin:0 0 12px;color:var(--mut)}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button,.chipT{color:#ffeccc;min-height:44px;padding:8px 12px;border:3px solid #000;background:#1a0e08;font:10px/1.3 var(--px);box-shadow:3px 3px 0 #000}
+.seg button[aria-pressed=true],.chipT[aria-pressed=true]{background:var(--gold);color:#1a0e08}
+.fam{color:var(--mut);margin:14px 0 6px}
+.seg button small{display:block;margin-top:5px;font:15px/1 var(--vt);opacity:.85}
+.go{width:100%;min-height:60px;border:3px solid #000;background:var(--red);color:var(--txt);font:400 16px var(--px);box-shadow:0 0 0 3px var(--gold),6px 6px 0 3px #000;text-shadow:2px 2px 0 #000}
+.go:active{transform:translate(3px,3px);box-shadow:0 0 0 3px var(--gold),3px 3px 0 3px #000}
+.go:disabled{filter:grayscale(1);opacity:.6}
+.note{color:var(--mut)}
+</style>
+<section id="setup" class="setup">
+  <div class="card px">
+    <h2>Choose your duel</h2>
+    <div class="seg" id="modeSeg"></div>
+    <div id="botOpts">
+      <div class="fam">Pick your outlaw</div>
+      <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
+      <div class="seg" id="diffSeg"></div>
+    </div>
+    <p id="friendOpts" style="margin-top:14px" hidden>You'll get a link to send to a rival.</p>
+    <div class="fam">Match length</div>
+    <div class="seg" id="toSeg"></div>
+    <div class="fam">Round timer</div>
+    <div class="seg" id="tSeg"></div>
+    <div class="custom" id="tCustomBox" hidden><input id="tCustom" class="nick" type="number" inputmode="numeric" min="3" max="120" step="1" aria-label="Custom round timer in seconds"><span>seconds (3–120)</span></div>
+  </div>
+  <button class="go" id="startBtn">Start the Duel</button>
+  <button class="go" id="duelBtn" hidden>Start the Duel</button>
+</section>
+
+<style>
+.go.alt{background:#2a1504;color:var(--gold)}
+.custom{display:flex;align-items:center;gap:12px;margin-top:12px;color:var(--mut)}
+.custom .nick{width:110px;text-align:center}
+#skipBtn{height:34px;padding:0 10px;border:3px solid #000;background:#2a1504;color:#e9c98f;font:8px var(--px);box-shadow:2px 2px 0 #000}
+#skipBtn:disabled{opacity:.6}
+.lobby{display:grid;gap:22px;padding-top:22px}
+.nick{height:50px;width:100%;border:3px solid #000;box-shadow:0 0 0 3px var(--gold);background:#0b0603;color:var(--gold);font:14px var(--px);padding:0 12px;text-transform:uppercase}
+.status{font-size:24px;color:var(--txt);margin:14px 0 4px;min-height:28px}
+.card .status{color:#ffeccc}
+.link{background:#0b0603;border:3px solid #000;padding:10px 12px;font:10px/1.6 var(--px);color:var(--gold);word-break:break-all;margin:6px 0 12px}
+.ppl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ppl div{background:#0b0603;border:3px solid #000;padding:10px;font:9px/1.6 var(--px);color:#d6b48c;text-align:center}
+.ppl div b{display:block;color:var(--gold);font-size:11px;font-weight:400;margin-top:4px}
+.ppl div.rdy{box-shadow:0 0 0 3px var(--ok)}
+</style>
+<section id="lobby" class="lobby" hidden>
+  <div class="card px">
+    <h2 id="lobbyTitle">Duel a friend</h2>
+    <label class="fam" for="nick">Your name</label>
+    <input id="nick" class="nick" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <p class="status" id="lobbyStatus" aria-live="polite">Opening a room…</p>
+    <div id="inviteBox" hidden>
+      <div class="fam">Send this link to your opponent</div>
+      <div class="link" id="inviteLink"></div>
+      <div class="seg"><button class="chipT" id="shareBtn">Text invite</button><button class="chipT" id="copyBtn">Copy link</button></div>
+    </div>
+    <div class="ppl"><div id="pp0">YOU<b id="ppn0">…</b></div><div id="pp1">OPPONENT<b id="ppn1">waiting</b></div></div>
+    <div class="fam">Match length</div>
+    <div class="seg" id="lobbyTo"></div>
+    <div id="lobbyTRow">
+      <div class="fam">Round timer</div>
+      <div class="seg" id="lobbyT"></div>
+      <div class="custom" id="lobbyTCustomBox" hidden><input id="lobbyTCustom" class="nick" type="number" inputmode="numeric" min="3" max="120" step="1" aria-label="Custom round timer in seconds"><span>seconds (3–120)</span></div>
+    </div>
+  </div>
+  <button class="go" id="readyBtn">I'm ready</button>
+  <button class="ghost" id="leaveBtn">Exit Duel</button>
+</section>
+
+<style>
+.game{display:grid;gap:14px;padding-top:16px}
+.drums{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dw{display:grid;gap:8px}
+.dlab{justify-self:center;font:9px/1 var(--px);color:#1a0e08;background:var(--gold);border:2px solid #000;padding:5px 8px;white-space:nowrap;box-shadow:2px 2px 0 #000}
+.frame{position:relative;padding:10px 14px;background:linear-gradient(90deg,#2b2d31,#55585e 40%,#2b2d31);border:3px solid #000;box-shadow:5px 5px 0 #000}
+.frame i{position:absolute;width:6px;height:6px;background:#b9bec6;border:1px solid #000}
+.frame i:nth-child(1){left:4px;top:4px}.frame i:nth-child(2){right:4px;top:4px}.frame i:nth-child(3){left:4px;bottom:4px}.frame i:nth-child(4){right:4px;bottom:4px}
+.drum{--ih:70px;position:relative;height:calc(var(--ih)*3);overflow:hidden;border:3px solid #000;background:linear-gradient(#0d0e10,#3d4148 18%,#8e959f 44%,#c3c9d1 50%,#8e959f 56%,#3d4148 82%,#0d0e10)}
+.drum::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(#000d,#0000 28%,#0000 72%,#000d)}
+.ptr{position:absolute;top:50%;z-index:3;width:12px;height:20px;transform:translateY(-50%);background:var(--red);border:2px solid #000}
+.ptr.l{left:-3px;clip-path:polygon(0 0,100% 50%,0 100%)}.ptr.r{right:-3px;clip-path:polygon(100% 0,0 50%,100% 100%)}
+.strip{position:relative;z-index:1;will-change:transform}
+.item{height:var(--ih);display:grid;place-items:center;border-bottom:4px solid #000a;box-shadow:inset 0 -3px 0 #ffffff22}
+.shell{display:grid;place-items:center;min-width:58px;height:54px;padding:0 12px;border-radius:999px;border:3px solid #000;background:radial-gradient(circle at 38% 32%,#fff1b8,#f1b93d 35%,#b07415 75%,#6e440a);box-shadow:inset 0 0 0 4px #00000030,inset 0 0 0 7px #ffe08a55;color:#2a1504;font:400 clamp(15px,4.4vw,20px)/1.1 var(--px);text-align:center;text-shadow:1px 1px 0 #ffe9a8}
+.shell.sm{font-size:clamp(8px,2.4vw,10px);height:50px;border-radius:24px;line-height:1.5}
+.frame.danger{animation:danger var(--fl,.5s) steps(2) infinite}
+@keyframes danger{50%{border-color:var(--red);box-shadow:0 0 0 4px var(--red),0 0 18px 6px #e63b2e99,5px 5px 0 #000}}
+.drum.set .strip .item.hit .shell{animation:chamber .5s steps(2) 3}
+@keyframes chamber{50%{background:var(--red);color:var(--txt);text-shadow:none}}
+.rules{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:38px}
+.rule{padding:7px 10px;background:#000;border:3px solid #6b4a2d;font:9px/1.4 var(--px);color:#ffeccc}
+.rule.ok{border-color:var(--ok);color:#b9f5c0}
+.rule.ok::before{content:"✓ "}
+.rule.no{border-color:var(--red);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bar{height:10px;border:3px solid #000;background:#000;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--gold) 0 10px,var(--sun) 10px 12px);transform-origin:left}
+.lane{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+.who{font:9px/1.3 var(--px);color:var(--mut);max-width:6.5em}
+.slot{height:48px;background:#000;border:3px solid #6b4a2d;display:flex;align-items:center;padding:0 12px;font:16px var(--px);color:var(--red);text-transform:uppercase;overflow:hidden}
+.slot.think::after{content:"...";animation:blink 1s steps(2) infinite}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;position:relative;margin-top:4px}
+#guess{height:56px;border:3px solid #000;box-shadow:0 0 0 3px var(--gold);background:#0b0603;color:var(--gold);font:16px var(--px);padding:0 12px;text-transform:uppercase;width:100%;caret-color:var(--gold)}
+#guess::placeholder{color:#7a5a3a}
+#guess.shake{animation:shake .3s;box-shadow:0 0 0 3px var(--red)}
+#guess:disabled,#guess.locked{opacity:.55}
+.cd{position:absolute;left:0;top:0;bottom:0;right:96px;display:grid;place-items:center;pointer-events:none;font:26px/1 var(--px);color:var(--gold);text-shadow:3px 3px 0 #000;opacity:0}
+.cd.pop{animation:pop .9s steps(4) forwards}
+.cd.miss{opacity:1;color:var(--red);animation:pop .25s steps(3) forwards}
+#guess.missed{color:transparent}
+.cd.go{color:var(--red);opacity:1;animation:blink .25s steps(2) 2}
+@keyframes pop{0%{transform:scale(2);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:1}}
+.fire{min-width:84px;border:3px solid #000;background:var(--red);font:11px var(--px);box-shadow:4px 4px 0 #000;text-shadow:2px 2px 0 #000}
+.fire:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.msg{min-height:24px;text-align:center;color:var(--mut)}
+.result{display:none;text-align:center;background:#e9c98f;color:#2a1504;border:3px solid #000;box-shadow:0 0 0 3px var(--brass),6px 6px 0 3px #000;padding:16px 14px;margin-top:6px}
+.result.on{display:block}
+.result h3{font:400 clamp(24px,7vw,34px)/1.1 Rye,serif;margin:0 0 6px}
+.result .note{color:#5a3a1c}
+.ans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 16px}
+.ans .lead{width:100%;color:#5a3a1c}
+.ans span:not(.lead){background:#2a1504;color:#e9c98f;padding:5px 7px;font:9px/1.3 var(--px);text-transform:uppercase}
+.ans span.hit{background:var(--red);color:var(--txt)}
+.rowb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.rowb .go{width:auto;padding:0 20px;font-size:12px;min-height:52px}
+.ghost{min-height:52px;padding:0 14px;border:3px solid #000;background:#2a1504;color:#e9c98f;font:10px var(--px);box-shadow:4px 4px 0 #000}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:40;background:#0b0603f2;display:grid;place-items:start center;overflow-y:auto;padding:16px 12px 40px}
+.sheet .in{width:min(600px,100%);display:grid;gap:22px}
+.sheet .top{display:flex;justify-content:space-between;align-items:center}
+.sheet .top h2{font:400 14px var(--px);color:var(--gold);margin:0;text-shadow:2px 2px 0 #000}
+.close{min-height:44px;padding:0 14px;border:3px solid #000;background:var(--gold);color:#1a0e08;font:10px var(--px);box-shadow:3px 3px 0 #000}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings" hidden>
+ <div class="in">
+  <div class="top"><h2>Settings</h2><button class="close" id="closeBtn">Done</button></div>
+  <div class="card px">
+    <h2>Display</h2>
+    <p>Auto follows your phone's light or dark setting.</p>
+    <div class="seg" id="themeSeg"></div>
+  </div>
+  <p class="note" id="sheetNote" style="color:#ffeccc;text-align:center;margin:0"></p>
+ </div>
+</div>
+<style>
+/* phone play layout: everything that matters sits in the top ~380px, above the keyboard */
+.clock{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
+#secs{font:12px var(--px);color:var(--gold);min-width:4ch;text-align:right;text-shadow:2px 2px 0 #000}
+.clock.hot #secs{color:var(--red);animation:blink .4s steps(2) infinite}
+.clock.hot .bar i{background:var(--red)}
+@media (max-width:600px){
+  body.playing .sky{height:50px}
+  body.playing h1{font-size:18px}
+  body.playing .sc{padding:4px 6px}
+  body.playing .sc b{font-size:12px;margin-top:3px}
+  body.playing .icon{width:38px;height:38px}
+  body.playing .ground{height:6px}
+  .game{padding-top:8px;gap:8px}
+  .drums{gap:10px}
+  .dw{gap:4px}
+  .dlab{font-size:8px;padding:3px 6px}
+  .frame{padding:5px 9px}
+  .drum{--ih:48px}
+  .shell{height:calc(var(--ih) - 10px);min-width:48px;font-size:clamp(12px,3.8vw,16px)}
+  .shell.sm{font-size:8px;line-height:1.35;height:calc(var(--ih) - 8px)}
+  .rules{min-height:0;gap:6px}
+  .rule{padding:4px 8px;font-size:8px}
+  #guess{height:48px}
+  .fire{min-width:72px}
+  .bar{height:8px;border-width:2px}
+  .msg{min-height:20px;font-size:19px;line-height:1}
+}
+/* keyboard-open layout: pin the game to the visible area above the iPhone keyboard */
+body.kb .sky,body.kb .ground{display:none}
+body.kb #game{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);max-width:640px;margin:0 auto;padding:8px max(4vw,12px);gap:8px;overflow:hidden;align-content:start;z-index:5;background:var(--bg)}
+body.kb .drum{--ih:clamp(34px,calc((var(--vvh,600px) - 250px) / 3),56px)}
+body.kb .dw{gap:4px}
+body.kb .dlab{font-size:8px;padding:3px 6px}
+body.kb .frame{padding:5px 10px}
+body.kb .frame i{display:none}
+body.kb .shell{height:calc(var(--ih) - 12px);font-size:clamp(12px,3.6vw,17px)}
+body.kb .shell.sm{font-size:8px;line-height:1.35}
+body.kb .rules{min-height:0;gap:6px}
+body.kb .rule{padding:4px 8px;font-size:9px}
+body.kb .bar{height:8px;border-width:2px}
+body.kb #guess{height:46px}
+body.kb .fire{min-width:72px}
+body.kb .msg{min-height:18px;font-size:18px;line-height:1}
+body.kb .result{display:none}
+.mini{display:none;font:8px/1 var(--px);color:var(--mut);white-space:nowrap}
+body.kb .mini{display:block;text-align:center}
+</style>
+<section id="game" class="game" hidden>
+  <div class="mini" id="mini"></div>
+  <div class="drums" id="drums"></div>
+  <div class="rules" id="rules"></div>
+  <form id="form" autocomplete="off">
+    <input id="guess" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wait for the draw" aria-label="Your word">
+    <span class="cd" id="cd" aria-live="assertive"></span>
+    <button class="fire" id="fire">FIRE</button>
+  </form>
+  <div class="clock"><div class="bar"><i id="timer"></i></div><span id="secs">10.0</span><button id="skipBtn" type="button" hidden>Skip round</button></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="result" id="result">
+    <h3 id="rTitle"></h3>
+    <div id="rSub" class="note"></div>
+    <div class="ans" id="rAns"></div>
+    <div class="rowb" id="rBtns"></div>
+  </div>
+</section>
+
+</div>
+<script>
+{
+// ---------- shared rules (generated from server/src/rules.js) ----------
+// Wordslinger — game rules shared by the duel server and the game page.
+// The page embeds this file with the "export " keywords stripped.
+
+const VOW = 'aeiou';
+const EX = {idea:3,area:3,people:2,leopard:2,pigeon:2,onion:2,opinion:3,region:2,museum:3,anxious:2,giant:2,diet:2,quiet:2,science:2,cruel:2,fuel:2,duel:2,koala:3,used:1,every:2,evening:2,business:2,recipe:3,coyote:3,loyal:2,royal:2,poet:2,poem:2,beyond:2,layer:2,voyage:2,cereal:3,react:2,being:2,fluid:2,hour:1,fire:1,goggles:2,jaguar:3,chocolate:3,family:3,real:1};
+function syl(w){
+  if(EX[w])return EX[w];
+  let s=w,n=0;
+  if(/[^aeiouy]les?$/.test(s)){n=1;s=s.replace(/les?$/,'')}
+  else if(s.length>=3&&/[^aeiou]e$/.test(s))s=s.slice(0,-1);
+  s=s.replace(/^y/,'');
+  n+=(s.match(/[aeiouy]+/g)||[]).length;
+  n+=(s.match(/[^tcsg]i[aou]|eo|[^qg]ua/g)||[]).length;
+  return Math.max(1,n);
+}
+const L=v=>v.toUpperCase();
+const TW={double:['Double letter','Has a double letter',w=>/(.)\1/.test(w)],bookend:['First = last','First & last letter match',w=>w[0]===w[w.length-1]],unique:['No repeats','No repeated letters',w=>new Set(w).size===w.length],vstart:['Vowel start','Starts with a vowel',w=>VOW.includes(w[0])]};
+const WHEELS={
+  start:{fam:'spell',name:'Starts with',vals:[...'abcdfghlmpstw','e','i','o','r','n'],face:L,rule:v=>'Starts with '+L(v),test:(w,v)=>w[0]===v},
+  end:{fam:'spell',name:'Ends with',vals:[...'eytdnrlkhg'],face:L,rule:v=>'Ends with '+L(v),test:(w,v)=>w.endsWith(v)},
+  count:{fam:'spell',name:'Letter tally',vals:[['e',2],['a',2],['o',2],['t',2],['l',2],['r',2],['e',0],['a',0],['o',0],['i',0]],face:v=>v[1]?'2× '+L(v[0]):'No '+L(v[0]),rule:v=>v[1]?'Exactly two '+L(v[0])+'s':'No '+L(v[0]),test:(w,v)=>w.split(v[0]).length-1===v[1]},
+  chunk:{fam:'spell',name:'Contains',vals:['th','ng','er','ou','ar','sh','ck','ea','oo','ll','st','an','ch','re','in','on'],face:L,rule:v=>'Contains '+L(v),test:(w,v)=>w.includes(v)},
+  len:{fam:'shape',name:'Letters',vals:[4,5,6,7,8],face:String,rule:v=>v+' letters',test:(w,v)=>w.length===v},
+  syl:{fam:'shape',name:'Syllables',vals:[1,2,3],face:String,rule:v=>v+(v>1?' syllables':' syllable'),test:(w,v)=>syl(w)===v},
+  vowels:{fam:'shape',name:'Vowels',vals:[1,2,3,4],face:String,rule:v=>v+(v>1?' vowels':' vowel')+' (AEIOU)',test:(w,v)=>[...w].filter(c=>VOW.includes(c)).length===v},
+  twist:{fam:'shape',name:'Twist',vals:Object.keys(TW),face:v=>TW[v][0],sm:1,rule:v=>TW[v][1],test:(w,v)=>TW[v][2](w)}
+};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fits=(w,picks)=>picks.every(p=>WHEELS[p.key]&&WHEELS[p.key].test(w,p.v));
+
+// Pick 2 cylinders and values that have at least 3 fresh answers among the common words.
+function makePuzzle(poolKeys,smart,used,words,k=2){
+  const pool=poolKeys.filter(x=>WHEELS[x]);let best=null;
+  for(let tries=0;tries<400;tries++){
+    let keys;
+    if(smart){
+      const sp=shuffle(pool.filter(x=>WHEELS[x].fam==='spell')),sh=shuffle(pool.filter(x=>WHEELS[x].fam==='shape'));
+      keys=(sp.length&&Math.random()<.85?[sp[0]]:[]).concat(sh).concat(sp.slice(1)).slice(0,k);
+      if(keys.length<k)keys=shuffle(pool).slice(0,k);
+    }else keys=shuffle(pool).slice(0,k);
+    const picks=keys.map(key=>({key,v:rnd(WHEELS[key].vals)}));
+    if(overlaps(picks,words))continue;
+    const ans=words.filter(w=>fits(w,picks));
+    const fresh=ans.filter(w=>!used.has(w));
+    if(fresh.length>=3&&ans.length<=(k===2?90:60))return{picks,ans:fresh};
+    if(fresh.length>=3&&(!best||fresh.length<best.ans.length))best={picks,ans:fresh};
+  }
+  return best;
+}
+
+// True when one cylinder (nearly) gives you the other for free, e.g. "Contains LL"
+// with "Double letter", or "Ends with G" with "Contains NG": 90%+ of the words
+// meeting one rule already meet the other.
+function overlaps(picks,words){
+  for(let i=0;i<picks.length;i++)for(let j=0;j<picks.length;j++){
+    if(i===j)continue;
+    const A=words.filter(w=>WHEELS[picks[i].key].test(w,picks[i].v));
+    if(!A.length)continue;
+    const both=A.filter(w=>WHEELS[picks[j].key].test(w,picks[j].v)).length;
+    if(both/A.length>=0.9)return true;
+  }
+  return false;
+}
+
+// Why a shot misses, or '' when it is good. fails = indexes of broken cylinders.
+function judgeShot(w,picks,used,dictHas){
+  const fails=picks.map((p,i)=>WHEELS[p.key].test(w,p.v)?-1:i).filter(i=>i>=0);
+  let why='';
+  if(!/^[a-z]+$/.test(w))why='Letters only.';
+  else if(fails.length)why='Breaks: '+fails.map(i=>WHEELS[picks[i].key].rule(picks[i].v)).join(', ');
+  else if(used.has(w))why='Already used this match.';
+  else if(!dictHas(w))why='Not in the dictionary.';
+  return{why,fails};
+}
+
+// Shots within 0.1s of each other: longer word wins, or the rarer top letter
+// when a cylinder fixes the length. Returns 1 if a wins, -1 if b wins, 0 for a dead heat.
+const LV={};'eaionrtlsu'.split('').forEach(c=>LV[c]=1);'dg'.split('').forEach(c=>LV[c]=2);'bcmp'.split('').forEach(c=>LV[c]=3);'fhvwy'.split('').forEach(c=>LV[c]=4);LV.k=5;LV.j=8;LV.x=8;LV.q=10;LV.z=10;
+const topLetter=w=>Math.max(...[...w].map(c=>LV[c]||1));
+function tiebreak(a,b,picks){
+  const byLen=!picks.some(p=>p.key==='len');
+  const sa=byLen?a.length:topLetter(a),sb=byLen?b.length:topLetter(b);
+  const show=w=>byLen?`${w.toUpperCase()} (${w.length})`:`${w.toUpperCase()} (top letter worth ${topLetter(w)})`;
+  const note=`Photo finish! ${show(a)} vs ${show(b)}`;
+  if(sa===sb)return{cmp:0,note:note+' — dead even.'};
+  return{cmp:sa>sb?1:-1,note:note+` — ${byLen?'longer word':'rarer letter'} wins.`};
+}
+
+function decodeDict(s){
+  const out=[];let p='';const re=/([A-Z])([a-z]*)/g;let m;
+  while((m=re.exec(s))){p=p.slice(0,m[1].charCodeAt(0)-65)+m[2];out.push(p)}
+  return out;
+}
+
+// ---------- words ----------
+const WORDS=[...new Set("able about above accept access account acid acorn across act action active actor actual adapt add address adult advice affair afraid after again age agent agree ahead aid aim air airport alarm album alert alien alive allow almost alone along already also alter always amazing amber among amount anchor angel anger angle angry animal ankle annual answer ant anxious any apart apple apply arch area arena argue arise arm armor army around arrange arrest arrive arrow art article artist ash aside ask asleep aspect assist attack attend attic aunt author auto autumn avoid awake award aware away awful axe baby back bacon badge bag bake baker balance ball balloon banana band bank bar barber bare bark barn barrel base basic basket bat bath battle bay beach bead beam bean bear beard beast beat beauty because become bed bee beef beer before begin behind being believe bell belly belong below belt bench bend benefit berry beside best better between beyond bicycle big bike bill bird birth bite bitter black blade blame blank blanket blast blend bless blind block blood bloom blossom blow blue board boat body boil bold bolt bomb bone bonus book boot border boring borrow boss both bottle bottom bounce bowl box boy brain branch brand brave bread break breath breeze brick bride bridge brief bright bring broad broken bronze brook broom brother brown brush bubble bucket buddy budget buffalo build bulb bull bullet bundle burger burn burst bury bus bush business busy butter button buy buzz cabin cable cactus cage cake call calm camel camera camp can canal candle candy cannon canoe canvas canyon cap capital captain car carbon card care carpet carrot carry cart case cash castle cat catch cattle cause cave ceiling cell cellar cement center cereal chain chair chalk champion chance change channel chapter charge charm chart chase cheap check cheek cheese chef cherry chess chest chicken chief child chimney chin chip choice choose chop church circle circus city civil claim clap class claw clay clean clear clerk clever click cliff climb clock close cloth cloud clown club clue coach coal coast coat cobra cocoa coconut code coffee coin cold collar collect college color column comb combat come comfort comic common company compass complete concert cook cookie cool copper copy coral cord core corn corner cost cotton couch cough count country couple courage course court cousin cover cow cowboy crab crack craft crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crowd crown cruel crumb crush crust cry crystal cube cup cupboard curious current curtain curve cushion custom cut cycle dad daily dairy daisy damage damp dance danger dare dark dart dash data date daughter dawn day dead deal dear death debate decade decide deck deep deer defend degree delay deliver demand dense dentist deny depth describe desert design desk detail detect develop device diamond diary dice diet differ dig dinner dinosaur direct dirt dirty dish dive divide doctor dog doll dollar dolphin domain donkey door dose double doubt dough dove down dozen draft dragon drain drama draw drawer dream dress drift drill drink drip drive drop drum dry duck dull dune during dust duty dwarf each eager eagle ear early earn earth ease east easy eat echo edge edit effect effort egg eight either elbow elder electric elegant element elephant elevator eleven else embrace emerge emotion employ empty enable end enemy energy engine enjoy enormous enough enter entire entry envelope equal era erase error escape essay estate even evening event ever every evil exact exam example excess exchange excite excuse exercise exist exit expand expect expert explain explore export express extend extra eye eyebrow fabric face fact factory fade fail faint fair fairy faith fall false fame family famous fan fancy fantasy far farm fashion fast fat father fault favor fear feast feather feature fee feed feel fellow fence festival fetch fever few fiber field fierce fifteen fight figure file fill film filter final find fine finger finish fire firm first fish fist fit five fix flag flame flash flat flavor flee fleet flesh flight float flock flood floor flour flower fluid flute fly foam focus fog fold folk follow food fool foot force forest forget fork form fort fortune forty forward fossil found fox frame free freeze fresh friend frog front frost frozen fruit fuel full fun funny fur future gadget gain galaxy gallery game gap garage garden garlic gas gate gather gaze gear gem general gentle genius ghost giant gift ginger giraffe girl give glad glance glass globe glory glove glow glue goal goat gold golf good goose gorilla gossip govern grab grace grade grain grand grant grape grass grave gravity gray great green greet grid grief grill grin grip ground group grow growl guard guess guest guide guilt guitar gulf gum gun gym habit hair half hall hammer hand handle hang happen happy harbor hard harm harvest hat hatch hate have hawk head heal health heap hear heart heat heaven heavy hedge heel height hello helmet help hen herb hero hidden hide high hill hint hip hire history hit hobby hockey hold hole holiday hollow home honey honor hood hook hope horn horror horse hospital host hot hotel hour house hover huge human humble humor hundred hunger hunt hurry hurt husband hut ice icon idea idle igloo ignore ill image impact import impose inch income index infant inform inner input insect inside insist install intact invest invite iron island issue item ivory ivy jacket jaguar jam jar jazz jealous jeans jelly jewel job join joke journey joy judge juice jump jungle junior junk jury just kangaroo keen keep kettle key kick kid kidney kind king kingdom kiss kit kitchen kite kitten knee kneel knife knight knit knob knock knot know lab label labor lace ladder lady lake lamb lamp land lane language lap large laser last late laugh launch lava law lawn lawyer layer lazy lead leaf league lean learn leather leave lecture left leg legal legend lemon lend length lens leopard lesson letter level liberty library lid life lift light like limb limit line linen lion lip liquid list listen little live lizard load loaf loan lobby lobster local lock lodge logic lonely long loop loose lord lose loss lot loud love lovely low loyal luck lumber lunar lunch lung luxury machine mad magic magnet maid mail main major make mammal man manage mango manner map maple marble march margin marine mark market marry mask mass master match material math matter maximum maze meadow meal mean measure meat medal media medium meet melody melon melt member memory mention menu mercy merge merit merry mess message metal meter method middle midnight might mild milk mill mind mineral minor minute miracle mirror misery miss mist mistake mix mixture mobile model modern moment money monkey monster month mood moon moral more morning mosquito moss mother motion motor mountain mouse mouth move movie much mud muffin mule multiply muscle museum mushroom music must mutual myself mystery myth nail name napkin narrow nation native nature near neat neck need needle neither nephew nerve nest net network neutral never news next nice niece night nine noble noise none noodle normal north nose note nothing notice novel now number nurse nut oak oar object oblige ocean odd offer office often oil okay old olive omit once onion online only open opera opinion oppose option orange orbit orchard order ordinary organ original orphan ostrich other otter outdoor outer output outside oval oven over owl own owner oxygen oyster pace pack package paddle page pain paint pair palace palm panda panel panic paper parade parent park parrot part party pass past pasta paste patch path patient patrol pattern pause pave paw pay peace peach peanut pear peasant pebble pedal peel pen pencil penny people pepper perfect permit person pet phone photo phrase piano picnic picture piece pig pigeon pill pilot pine pink pioneer pipe pirate pistol pitch pizza place plain plan planet plant plastic plate play please pledge plenty plug plum pocket poem poet point polar pole police pond pony pool poor popcorn pork port portion pose position potato pottery pound powder power practice praise predict prefer prepare present pretty prevent price pride primary print prison private prize problem process produce profit program project promise proof proper protect proud provide public pudding pull pulse pump pumpkin punch pupil puppy purple purpose purse push puzzle pyramid quack quail quality quarter queen query quest question queue quick quiet quilt quit quite quiz quote rabbit raccoon race rack radar radio raft rage rail rain raise rally ramp ranch random range rapid rare rate rather raven raw razor reach react read ready real reason rebel recall receive recipe record recycle red reduce reflect reform refuse region regret reject relax release relief rely remain remember remind remove render rent repair repeat reply report rescue resist resort result retire return reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid ring riot ripple risk ritual rival river road roast robot robust rock rocket romance roof rookie room rooster root rope rose rough round route royal rubber rude rug rule run rural rush rust sad saddle sadness safe sail salad salmon salon salt salute same sample sand satisfy sauce sausage save say scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea search season seat second secret section security seed seek segment select sell seminar senior sense sentence series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine ship shirt shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side siege sight sign silent silk silly silver similar simple since sing siren sister sit six size skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan slot slow slush small smart smile smoke smooth snack snake snap sniff snow soap soccer social sock soda soft solar soldier solid solution solve someone song soon sorry sort soul sound soup source south space spare spark speak special speed spell spend sphere spice spider spike spin spirit split spoil sponsor spoon sport spot spray spread spring spy square squeeze squirrel stable stadium staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme sure surface surge surprise surround survey suspect sustain swallow swamp swap swarm swear sweet swift swim swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that theme then theory there they thing this thought three thrive throw thumb thunder ticket tide tiger tilt timber time tiny tip tired tissue title toast today toddler toe together toilet token tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try tube tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual unveil update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor venture venue verb verify version very vessel veteran vibrant vicious victory video view village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote voyage wage wagon wait walk wall walnut want warm warrior wash wasp waste water wave way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat wheel when where whip whisper wide width wife wild will win window wine wing wink winner winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong yard year yellow yes yesterday yield young youth zebra zero zone zoo zipper zigzag zombie also apron aroma avocado bagel ballet bamboo bandit banjo barrel basin beacon beetle bobcat boulder bow bracket bramble buckle bugle burrow butler buzzard cabbage canteen cargo cattle cedar cello chili cinema clam clamp cliff cobweb comet cookbook cottage coyote cradle crayon croak crocodile cuckoo dagger dazzle denim desert diner dizzy doodle drizzle duel dusty easel eel elk ember emerald falcon fiddle fizz flannel flipper fluffy fudge funnel gallop gecko giggle goblin goggles gravel griddle guppy gutter haddock hammock hiccup hippo holler honeycomb hornet hummingbird jigsaw jolly juggle kayak kernel koala ladle lagoon lantern lasso lettuce lollipop lookout lullaby macaw marshmallow meadow mitten moose muddle mummy muzzle needle nugget nozzle oatmeal outlaw paddle pancake parrot pebble penguin pepper pickle pinball pinwheel pillow pizza poodle popper possum pretzel puddle pueblo quarry rattle rattlesnake ravine revolver rodeo saddle saloon sapphire scallop scooter sheriff shovel skillet slipper sloth snorkel snuggle spatula sprinkle squash stallion stampede sunflower taco tadpole teapot tickle toffee tumbleweed tuxedo umpire valve vulture waffle walrus whistle wiggle willow wizard wobble yodel yogurt yonder zigzag am an as at be by do go he hi if in is it me my no of oh on or ox so to up us we".split(/\s+/).filter(w=>/^[a-z]{2,}$/.test(w)))];
+const WSET=new Set(WORDS);let DICT=WORDS,dictReady=false;
+fetch('dict.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{
+  const out=decodeDict(s);
+  if(out.length>1000){out.forEach(w=>WSET.add(w));DICT=out;dictReady=true}
+  dictNote();
+}).catch(()=>dictNote());
+
+// Duel server. Blank = this site at /duel (set up by the Cloudflare Worker route).
+const DUEL_SERVER='';
+
+const BOTS={easy:{name:'Dusty',short:'DUSTY',t:[5.5,9.5],fail:.25,type:380},medium:{name:'Ruby Rattler',short:'RUBY',t:[3.8,7.5],fail:.12,type:300},hard:{name:'Kid Lightning',short:'KID',t:[2.2,4.6],fail:.04,type:220}};
+// Every visit opens on a Best of 3 friend duel; name, outlaw and theme are remembered.
+const S={mode:'friend',diff:'medium',to:2,tsel:'10',tcustom:60,theme:'auto',name:''};
+try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of ['diff','theme','name','tcustom'])if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.qdS=JSON.stringify(S)}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function seg(el,opts,get,set){
+  el.innerHTML=opts.map(([v,l])=>`<button aria-pressed="${get()==v}" data-v="${v}">${l}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);save();seg(el,opts,get,set)};
+}
+function drawMode(){const bot=S.mode!=='friend';$('botOpts').hidden=!bot;$('friendOpts').hidden=bot;$('startBtn').hidden=!bot;$('duelBtn').hidden=bot}
+seg($('modeSeg'),[['bot','Practice duel'],['friend','Friend duel']],()=>S.mode,v=>{S.mode=v;drawMode()});
+drawMode();
+// The note matches each bot's answer time in BOTS (a bit slower on hard puzzles).
+seg($('diffSeg'),[['easy','Dusty · Easy<small>Answers in ~6–10s</small>'],['medium','Ruby · Med<small>Answers in ~4–8s</small>'],['hard','The Kid · Hard<small>Answers in ~2–5s</small>']],()=>S.diff,v=>S.diff=v);
+if(![1,2,3,5,'inf'].includes(S.to))S.to=3;
+const LEN_OPTS=[['1','Quickdraw'],['2','Best of 3'],['3','Best of 5'],['5','Best of 9'],['inf','Endless']];
+const lenLabel=to=>(LEN_OPTS.find(o=>o[0]==String(to))||['','Best of 5'])[1];
+seg($('toSeg'),LEN_OPTS,()=>S.to,v=>S.to=v==='inf'?v:+v);
+// Round timer: 0 = no timer, else 3-120 seconds
+const TOPTS=[['0','No timer'],['5','5s'],['10','10s'],['30','30s'],['custom','Custom']];
+const clampT=n=>Math.max(3,Math.min(120,Math.round(+n||0)));
+const curTlim=()=>S.tsel==='custom'?clampT(S.tcustom):+S.tsel;
+const tLabel=s=>s?`${s}s rounds`:'no timer';
+const tSelOf=s=>['0','5','10','30'].includes(String(s))?String(s):'custom';
+function drawT(){$('tCustomBox').hidden=S.tsel!=='custom';$('tCustom').value=clampT(S.tcustom)}
+seg($('tSeg'),TOPTS,()=>S.tsel,v=>{S.tsel=v;drawT()});drawT();
+$('tCustom').addEventListener('change',()=>{S.tcustom=clampT($('tCustom').value);$('tCustom').value=S.tcustom;save()});
+const vv=window.visualViewport;
+function vvUpd(){
+  if(!vv)return;
+  const r=document.documentElement.style;
+  r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px');
+  const kb=!$('game').hidden&&window.innerHeight-vv.height>120;
+  document.body.classList.toggle('kb',kb);
+}
+if(vv){vv.addEventListener('resize',vvUpd);vv.addEventListener('scroll',vvUpd)}
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){const vt=document.documentElement.dataset.theme;const dark=S.theme==='dark'||(S.theme==='auto'&&(vt?vt==='dark':mq.matches));document.body.classList.toggle('day',!dark)}
+seg($('themeSeg'),[['auto','Auto'],['light','Day'],['dark','Night']],()=>S.theme,v=>{S.theme=v;applyTheme()});
+applyTheme();mq.addEventListener?.('change',applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function openSheet(){$('sheet').hidden=false;$('sheetNote').textContent='';$('closeBtn').focus()}
+function closeSheet(){$('sheet').hidden=true}
+$('gearBtn').onclick=openSheet;$('gearBtn2').onclick=openSheet;
+$('closeBtn').onclick=closeSheet;
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+function dictNote(){const el=$('dictNote');if(el)el.textContent=dictReady?`Dictionary: ${DICT.length.toLocaleString()} words accepted. The bot answers from ${WORDS.length.toLocaleString()} common words.`:`Dictionary: using the ${WORDS.length.toLocaleString()}-word common list (full dictionary didn't load).`}
+dictNote();
+
+let G=null,AC=null;
+function bang(v=.25){try{AC=AC||new AudioContext();const n=AC.sampleRate*.35,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start()}catch(e){}}
+function tone(f,d,type='square',v=.05){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+function buildDrums(pz){
+  const d=$('drums');d.style.setProperty('--k',pz.picks.length);
+  d.innerHTML=pz.picks.map((p,i)=>{
+    const W=WHEELS[p.key],faces=shuffle(W.vals);const reps=12;
+    p.target=(reps-2)*faces.length+faces.findIndex(v=>JSON.stringify(v)===JSON.stringify(p.v));
+    const items=[];for(let r=0;r<reps;r++)faces.forEach((v,j)=>items.push(`<div class="item${r*faces.length+j===p.target?' hit':''}"><span class="shell${W.sm?' sm':''}">${W.face(v)}</span></div>`));
+    return `<div class="dw"><div class="dlab">${W.name}</div><div class="frame"><i></i><i></i><i></i><i></i><div class="drum" id="dr${i}"><span class="ptr l"></span><span class="ptr r"></span><div class="strip" id="st${i}">${items.join('')}</div></div></div></div>`;
+  }).join('');
+  $('rules').innerHTML=pz.picks.map((p,i)=>`<span class="rule" id="ru${i}" style="visibility:hidden">${WHEELS[p.key].rule(p.v)}</span>`).join('');
+}
+
+function spin(pz,fast){
+  return new Promise(res=>{
+    const ih=parseFloat(getComputedStyle(document.querySelector('.drum')).getPropertyValue('--ih'))||70;
+    const reduce=fast||matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let done=0;const last=pz.picks.map(()=>-1);let live=true;
+    const loop=()=>{if(!live)return;pz.picks.forEach((p,i)=>{const st=$('st'+i),dr=$('dr'+i);if(!st||!dr)return;const m=new DOMMatrix(getComputedStyle(st).transform);const ihNow=parseFloat(getComputedStyle(dr).getPropertyValue('--ih'))||ih;const k=Math.floor(-m.m42/ihNow);if(k!==last[i]){if(last[i]>=0)tone(1500-i*300,.015,'square',.025);last[i]=k}});requestAnimationFrame(loop)};
+    if(!reduce)requestAnimationFrame(loop);
+    pz.picks.forEach((p,i)=>{
+      const st=$('st'+i),dur=reduce?0:4200+i*1300;
+      st.style.transition='none';st.style.transform='translateY(calc(var(--ih) * -2))';
+      st.offsetHeight;
+      st.style.transition=`transform ${dur}ms cubic-bezier(.08,.55,.06,1)`;
+      st.style.transform=`translateY(calc(var(--ih) * ${-(p.target-1)}))`;
+      const fin=()=>{st.style.transition='none';$('ru'+i).style.visibility='visible';$('dr'+i).classList.add('set');if(!fast)bang(.18);if(++done===pz.picks.length){live=false;res()}};
+      dur?setTimeout(fin,dur):fin();
+    });
+  });
+}
+
+function showGame(){
+  document.body.classList.add('playing');
+  $('setup').hidden=true;$('lobby').hidden=true;$('game').hidden=false;$('score').hidden=false;
+}
+function showSetup(){
+  document.body.classList.remove('playing');
+  $('setup').hidden=false;$('lobby').hidden=true;$('game').hidden=true;$('score').hidden=true;
+}
+function startMatch(){
+  clearTimers();
+  G={mode:'bot',you:0,bot:0,round:0,used:new Set(),bot_:BOTS[S.diff],to:S.to,tlim:curTlim()};
+  $('botName').innerHTML=G.bot_.short+'<b id="sBot">0</b>';
+  showGame();updScore();nextRound();
+}
+function updScore(){$('sYou').textContent=G.you;$('sBot').textContent=G.bot;$('mini').textContent=`1P ${G.you} · ${G.bot_.short} ${G.bot}`}
+
+let TLIM=10;   // seconds per round, 0 = no timer
+function resetRoundUI(){
+  G.live=false;G.over=false;G.pending=null;
+  $('result').classList.remove('on');
+  danger(false);
+  const g=$('guess');g.value='';g.disabled=false;g.placeholder='Wait for the draw';lock(true);g.focus({preventScroll:true});$('cd').className='cd';g.classList.remove('missed');
+  $('timer').style.transition='none';$('timer').style.transform='scaleX(1)';$('secs').textContent=TLIM?TLIM.toFixed(1):'∞';document.querySelector('.clock').classList.remove('hot');$('skipBtn').hidden=TLIM>0;$('skipBtn').disabled=false;$('skipBtn').textContent='Skip round';
+}
+function nextRound(){
+  clearTimers();
+  G.round++;
+  const pz=makePuzzle(Object.keys(WHEELS),true,G.used,WORDS);
+  if(!pz){$('msg').textContent='No playable combo.';return}
+  TLIM=G.tlim;G.pz=pz;resetRoundUI();
+  $('msg').textContent='ROUND '+G.round;
+  buildDrums(pz);
+  toTop();
+  requestAnimationFrame(()=>spin(pz).then(()=>countdown(Date.now()+2700)));
+}
+// Pin the page to the top. iPhone Safari scrolls again after focusing the box or
+// opening the keyboard, so repeat a few times while things settle.
+function toTop(){
+  const go=()=>{window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0};
+  go();requestAnimationFrame(go);[80,250,500,900].forEach(ms=>setTimeout(go,ms));
+}
+function lock(on){const g=$('guess');g.classList.toggle('locked',on);if(G)G.locked=on}
+// 3-2-1 that lands TYPE! exactly at `target` (a Date.now() time), so both duel phones unlock together.
+function countdown(target){
+  const cd=$('cd'),g=$('guess');g.placeholder='';g.value='';liveCheck();
+  $('msg').textContent='Think fast…';
+  const rnd0=G.round;
+  const at=(t,fn)=>{const id=setTimeout(()=>{if(G.over||G.round!==rnd0)return;fn()},Math.max(0,t-Date.now()));(G.tCds=G.tCds||[]).push(id)};
+  ['3','2','1'].forEach((n,i)=>{const t=target-2700+i*900;if(t>Date.now()-300)at(t,()=>{cd.className='cd';cd.offsetWidth;cd.textContent=n;cd.classList.add('pop');tone(440,.12,'square',.05)})});
+  at(target,()=>{cd.className='cd';cd.offsetWidth;cd.textContent='TYPE!';cd.classList.add('go');tone(880,.3,'square',.06);setTimeout(()=>{if(cd.textContent==='TYPE!')cd.className='cd'},500);draw()});
+}
+function draw(){
+  if(G.over)return;
+  G.live=true;G.t0=performance.now();lock(false);
+  $('msg').textContent='';
+  const g=$('guess');g.value='';g.placeholder='Type a word';g.focus({preventScroll:true});liveCheck();
+  toTop();
+  if(TLIM>0){
+    const tb=$('timer');tb.offsetHeight;tb.style.transition=`transform ${TLIM}s linear`;tb.style.transform='scaleX(0)';
+    const ck=document.querySelector('.clock');
+    G.tClock=setInterval(()=>{const left=Math.max(0,TLIM-(performance.now()-G.t0)/1000);$('secs').textContent=left.toFixed(1);ck.classList.toggle('hot',left<=3)},100);
+  }
+  if(G.mode==='online')return;   // the server runs the clock and decides the round
+  if(TLIM>0)G.tLimit=setTimeout(()=>{if(!G.pending)endRound(null)},TLIM*1000);
+  // bot plan
+  const B=G.bot_,n=G.pz.ans.length;
+  let fail=B.fail+(n<6?.15:0);
+  // With no timer the bot never gives up; a "miss" just makes it slow.
+  const stumped=Math.random()<fail;
+  if(stumped&&TLIM>0){G.botWord=null;return}
+  const word=rnd(G.pz.ans.slice().sort((a,b)=>a.length-b.length).slice(0,Math.max(3,Math.ceil(n*.7))));
+  const [a,b]=B.t;let t=a+Math.random()*(b-a)+(n<6?1.8:n<15?.7:0)+(stumped?8+Math.random()*10:0);
+  if(TLIM>0&&t>TLIM-.3){G.botWord=null;return}
+  const typeMs=word.length*B.type,startMs=Math.max(300,t*1000-typeMs);
+  G.botWord=word;
+  G.tBot=setTimeout(()=>{
+    let i=0;danger(true,0,word.length);
+    G.tType=setInterval(()=>{danger(true,++i,word.length);tone(1200,.03,'square',.02);if(i>=word.length){clearInterval(G.tType);fire('bot',word)}},B.type);
+  },startMs);
+}
+function danger(on,i=0,n=1){
+  document.querySelectorAll('.frame').forEach(f=>{
+    if(!on){f.classList.remove('danger');return}
+    const fl=Math.max(.07,.55-(i/n)*.48);
+    f.style.setProperty('--fl',fl.toFixed(3)+'s');f.classList.add('danger');
+  });
+}
+function clearTimers(){if(!G)return;clearTimeout(G.tLimit);clearInterval(G.tClock);clearTimeout(G.tBot);clearInterval(G.tType);clearTimeout(G.tLock);clearTimeout(G.tSafe);(G.tCds||[]).forEach(clearTimeout);G.tCds=[]}
+
+function liveCheck(){
+  if(!G||!G.pz)return;const w=$('guess').value.trim().toLowerCase();
+  G.pz.picks.forEach((p,i)=>{const el=$('ru'+i);if(!el)return;el.classList.remove('no');el.classList.toggle('ok',!!w&&WHEELS[p.key].test(w,p.v))});
+}
+let lastTyped=-1,typedAt=0;
+$('guess').addEventListener('input',()=>{
+  liveCheck();
+  if(G&&G.mode==='online'&&G.live){const n=$('guess').value.trim().length;if(n!==lastTyped){lastTyped=n;net({t:'typing',n})}}
+});
+$('guess').addEventListener('beforeinput',e=>{if(G&&G.locked)e.preventDefault()});
+$('guess').addEventListener('keydown',e=>{if(G&&G.locked&&e.key!=='Tab')e.preventDefault()});
+function showMiss(why,fails){
+  const g=$('guess');
+  (fails||[]).forEach(i=>{const el=$('ru'+i);if(!el)return;el.classList.remove('no');el.offsetWidth;el.classList.add('no')});
+  $('msg').textContent='Miss! '+why;tone(110,.2,'square',.06);
+  g.classList.remove('shake');g.offsetWidth;g.classList.add('shake');
+  const cd=$('cd');cd.textContent='MISS!';cd.className='cd miss';g.classList.add('missed');
+  lock(true);clearTimeout(G.tLock);G.tLock=setTimeout(()=>{if(G.over)return;lock(false);cd.className='cd';g.classList.remove('missed');g.select();$('msg').textContent='Fire again!'},1000);
+}
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!G||G.over)return;
+  const g=$('guess'),w=g.value.trim().toLowerCase();
+  if(!G.live||G.locked){if(!G.live)$('msg').textContent='Hold your fire!';return}
+  if(G.pending&&G.pending.who==='you')return;
+  if(!w)return;
+  // In a duel, trust the server about the dictionary if the full list didn't load here.
+  const r=judgeShot(w,G.pz.picks,G.used,x=>WSET.has(x)||(G.mode==='online'&&!dictReady));
+  if(r.why)return showMiss(r.why,r.fails);
+  if(G.mode==='online'){
+    lock(true);$('msg').textContent='Bang!';net({t:'shot',word:w});
+    clearTimeout(G.tSafe);G.tSafe=setTimeout(()=>{if(!G.over)lock(false)},2500);
+    return;
+  }
+  fire('you',w);
+});
+
+// Bot duel: shots within 0.1s of each other go to the tiebreak.
+const TIE_MS=100;
+function fire(who,word){
+  if(G.over)return;
+  if(G.pending){
+    if(G.pending.who===who)return;
+    clearTimeout(G.pending.t);
+    const a=who==='you'?word:G.pending.word,b=who==='you'?G.pending.word:word;
+    G.pending=null;
+    const r=tiebreak(a,b,G.pz.picks);
+    if(r.cmp===0)return endRound('tie',null,r.note,[a,b]);
+    return endRound(r.cmp>0?'you':'bot',r.cmp>0?a:b,r.note,[a,b]);
+  }
+  G.pending={who,word,t:setTimeout(()=>{const p=G.pending;G.pending=null;endRound(p.who,p.word)},TIE_MS)};
+  if(who==='you')lock(true);
+}
+// who: 'you' | 'bot' (the opponent) | 'tie' | null (time ran out)
+function endRound(who,word,note='',both=null,x=null){
+  if(G.over)return;if(G.pending){clearTimeout(G.pending.t);G.pending=null}$('cd').className='cd';$('guess').classList.remove('missed');G.over=true;G.live=false;clearTimers();
+  const tb=$('timer');const cur=getComputedStyle(tb).transform;tb.style.transition='none';tb.style.transform=cur;
+  $('guess').disabled=true;danger(false);lastTyped=-1;
+  if(word)G.used.add(word);if(both)both.forEach(w=>G.used.add(w));
+  if(x){G.you=x.you;G.bot=x.bot}else if(who==='you')G.you++;else if(who==='bot')G.bot++;
+  if(who==='you'){bang();setTimeout(()=>{tone(523,.1,'square',.05);setTimeout(()=>tone(659,.1,'square',.05),100);setTimeout(()=>tone(784,.25,'square',.05),200)},250)}
+  else if(who==='bot'){bang();setTimeout(()=>{tone(220,.15,'square',.05);setTimeout(()=>tone(165,.35,'square',.05),160)},250)}
+  updScore();
+  const secs=x?(x.secs==null?'':x.secs.toFixed(1)):((performance.now()-G.t0)/1000).toFixed(1);
+  const endless=G.to==='inf',matchOver=x?x.matchOver:(!endless&&(G.you>=G.to||G.bot>=G.to));
+  G.matchOver=matchOver;
+  const opp=G.bot_.name;
+  $('rTitle').textContent=matchOver?(G.you>G.bot?(G.to===1?'Fastest gun in the West!':'You win the duel!'):opp+' wins the duel'):who==='you'?'Bullseye!':who==='bot'?opp+' drew first':who==='tie'?'Dead heat!':'Draw! Nobody fired';
+  const t=secs?` in ${secs}s`:'';
+  $('rSub').textContent=note?note+(who==='tie'?' No points this round.':''):who==='you'?`${word.toUpperCase()}${t}`:who==='bot'?`${opp} fired ${word.toUpperCase()}${t}`:`${TLIM} seconds ran out. No points this round.`;
+  let sample,full;
+  if(x){sample=x.examples||[];full=x.full||sample.length}
+  else{full=DICT.filter(w=>fits(w,G.pz.picks)).length;full=Math.max(full,G.pz.ans.length);sample=shuffle(G.pz.ans).slice(0,10);if(word&&!sample.includes(word)&&G.pz.ans.includes(word))sample[0]=word}
+  $('rAns').innerHTML=`<span class="lead">${full.toLocaleString()} valid words, e.g.</span>`+sample.map(w=>`<span class="${w===word?'hit':''}">${esc(w)}</span>`).join('');
+  const online=G.mode==='online';
+  $('rBtns').innerHTML=matchOver?(online?duelOverBtns():'<button class="go" id="again">Rematch</button><button class="ghost" id="toSetup">Main menu</button>'):(endless?`<button class="go" id="next">Next round</button><button class="ghost" id="toSetup">${online?'Exit Duel':'End match'}</button>`:'<button class="go" id="next">Next round</button>');
+  $('result').classList.add('on');
+  setTimeout(()=>$('result').scrollIntoView({block:'nearest',behavior:'smooth'}),350);
+  $('msg').textContent='';
+  const nb=$('next')||$('again');nb.focus({preventScroll:true});
+}
+const duelOverBtns=()=>'<button class="go" id="again">Play Again</button>'+(NET.me===0?'<button class="ghost" id="mset">Change Match Settings</button>':'')+'<button class="ghost" id="toSetup">Exit Duel</button>';
+document.addEventListener('click',e=>{
+  const id=e.target.id;
+  if(id==='mset'&&G&&G.mode==='online'&&NET.me===0){openMatchSettings();return}
+  if(id==='next'||id==='again'){
+    if(G.mode==='online'){
+      // keep the keyboard up while we wait for the other player
+      const g=$('guess');g.disabled=false;g.placeholder='Waiting…';lock(true);g.focus({preventScroll:true});
+      $('rBtns').innerHTML=`<span class="note">Waiting for ${esc(G.bot_.name)}…</span>`;
+      net({t:'ready'});return;
+    }
+    if(id==='next'){$('guess').disabled=false;$('guess').focus({preventScroll:true});nextRound()}
+    else startMatch();
+  }
+  if(id==='toSetup'||e.target.closest('#menuBtn')){clearTimers();if(G)G.over=true;if(G&&G.mode==='online')leaveDuel();showSetup()}
+});
+$('skipBtn').onclick=()=>{
+  if(!G||G.over||!G.live)return;
+  if(G.mode==='online'){net({t:'skip'});$('skipBtn').disabled=true;$('skipBtn').textContent='Skip asked';$('msg').textContent=`Waiting for ${G.bot_.name} to skip too…`;return}
+  endRound(null,null,'Round skipped. No points this round.');
+};
+$('startBtn').onclick=()=>{try{AC=AC||new AudioContext()}catch(e){}startMatch()};
+
+// ---------- friend duels ----------
+const NET={ws:null,code:null,host:false,me:-1,offset:0,haveOff:false,names:['',''],retry:0,closing:false,token:''};
+function net(o){if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o))}
+function duelURL(code){const base=DUEL_SERVER||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');return base+'/room/'+code}
+function newCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(5));for(const n of r)s+=A[n%A.length];return s}
+function inviteLink(code){const u=new URL(location.href);u.search='?duel='+code;u.hash='';return u.toString()}
+function lobbyStatus(t){$('lobbyStatus').textContent=t}
+function myName(){return (S.name||'').trim()||'Stranger'}
+function showLobby(code,host){
+  NET.code=code;NET.host=host;
+  $('setup').hidden=true;$('game').hidden=true;$('score').hidden=true;$('lobby').hidden=false;document.body.classList.remove('playing');
+  $('lobbyTitle').textContent=host?'Challenge a friend':'You\'ve been challenged';
+  $('nick').value=S.name||'';
+  $('inviteBox').hidden=!host;$('inviteLink').textContent=inviteLink(code);
+  $('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
+  $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');
+  NET.settings=NET.settings||{to:S.to,tlim:curTlim()};drawLobbyTo();
+  drawPeople();
+}
+const netT=()=>{const s=(NET.settings||{}).tlim;return s==null?10:s};
+function drawLobbyTo(){
+  if(NET.me>0){
+    const host=NET.names[0]||'The challenger';
+    $('lobbyTo').innerHTML=`<p class="note" style="margin:0">${esc(lenLabel((NET.settings||{}).to??3))} · ${esc(tLabel(netT()))} · set by ${esc(host)}</p>`;$('lobbyTo').onclick=null;
+    $('lobbyTRow').hidden=true;return;
+  }
+  $('lobbyTRow').hidden=false;
+  seg($('lobbyTo'),LEN_OPTS,()=>(NET.settings||{}).to??S.to,v=>{const to=v==='inf'?v:+v;NET.settings={...(NET.settings||{}),to};net({t:'settings',settings:{to}})});
+  NET.lobbyTSel=tSelOf(netT());
+  seg($('lobbyT'),TOPTS,()=>NET.lobbyTSel,v=>{NET.lobbyTSel=v;const tl=v==='custom'?clampT($('lobbyTCustom').value||S.tcustom):+v;NET.settings={...(NET.settings||{}),tlim:tl};$('lobbyTCustomBox').hidden=v!=='custom';net({t:'settings',settings:{tlim:tl}})});
+  $('lobbyTCustomBox').hidden=NET.lobbyTSel!=='custom';
+  if(NET.lobbyTSel==='custom'&&document.activeElement!==$('lobbyTCustom'))$('lobbyTCustom').value=netT()||clampT(S.tcustom);
+}
+$('lobbyTCustom').addEventListener('change',()=>{const tl=clampT($('lobbyTCustom').value);$('lobbyTCustom').value=tl;S.tcustom=tl;save();NET.settings={...(NET.settings||{}),tlim:tl};net({t:'settings',settings:{tlim:tl}})});
+function openMatchSettings(){
+  clearTimers();
+  $('game').hidden=true;$('score').hidden=true;document.body.classList.remove('playing');$('lobby').hidden=false;
+  $('lobbyTitle').textContent='Match settings';$('inviteBox').hidden=true;
+  $('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";$('pp0').classList.remove('rdy');
+  drawLobbyTo();drawPeople();
+  lobbyStatus('Pick a match length, then tap I\'m ready. Changing it resets both players\' ready.');
+  window.scrollTo(0,0);
+}
+function drawPeople(){
+  const me=NET.me<0?0:NET.me,them=1-me;
+  $('ppn0').textContent=myName();$('ppn1').textContent=NET.names[them]||'waiting';
+}
+function connect(){
+  const code=NET.code;
+  try{NET.token=sessionStorage['www_'+code]||(sessionStorage['www_'+code]=newCode()+newCode()+newCode())}catch(e){NET.token=NET.token||newCode()+newCode()}
+  NET.closing=false;
+  let ws;try{ws=new WebSocket(duelURL(code))}catch(e){lobbyStatus('Couldn\'t reach the duel server.');return}
+  NET.ws=ws;
+  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to,tlim:curTlim()}:null})};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onNet(m)};
+  ws.onclose=()=>{
+    if(NET.ws!==ws)return;NET.ws=null;
+    if(NET.closing)return;
+    const t='Connection lost — reconnecting…';lobbyStatus(t);if(G&&G.mode==='online')$('msg').textContent=t;
+    if(NET.retry<8)setTimeout(()=>{if(!NET.closing)connect()},Math.min(4000,600*++NET.retry));
+    else{lobbyStatus('Couldn\'t reach the duel server. Check your connection and reload.');if(G&&G.mode==='online')$('msg').textContent='Disconnected.'}
+  };
+}
+function leaveDuel(){
+  NET.closing=true;net({t:'leave'});try{NET.ws&&NET.ws.close()}catch(e){}NET.ws=null;NET.me=-1;
+  try{const u=new URL(location.href);if(u.searchParams.has('duel')){u.searchParams.delete('duel');history.replaceState(null,'',u.pathname+u.search)}}catch(e){}
+}
+function onNet(m){
+  switch(m.t){
+    case 'ping':{const o=m.s+(m.rtt||100)/2-Date.now();NET.offset=NET.haveOff?NET.offset*.7+o*.3:o;NET.haveOff=true;net({t:'pong',s:m.s});break}
+    case 'full':NET.closing=true;lobbyStatus('That duel already has two players. Ask for a new link.');$('readyBtn').disabled=true;break;
+    case 'welcome':
+      NET.me=m.you;NET.names=m.names;if(m.settings)NET.settings=m.settings;drawLobbyTo();drawPeople();
+      if(m.phase==='result'){lobbyStatus(`Back in the duel (${m.score[NET.me]}–${m.score[1-NET.me]}). Tap I'm ready for the next round.`);$('pp1').classList.remove('rdy')}
+      if(m.phase==='lobby')lobbyStatus(NET.names[1-NET.me]?`${NET.names[1-NET.me]} is here. Tap I'm ready.`:(NET.host?'Waiting for your opponent to open the link…':'Connecting…'));
+      break;
+    case 'names':
+      NET.names=m.names;drawPeople();if(NET.me>0)drawLobbyTo();
+      if(!$('lobby').hidden&&NET.names[1-NET.me])lobbyStatus(`${NET.names[1-NET.me]} is here. Tap I'm ready.`);
+      if(G&&G.mode==='online'){G.bot_={name:NET.names[1-NET.me]||'Partner',short:shortName(NET.names[1-NET.me])};$('botName').firstChild.textContent=G.bot_.short;if(m.back)$('msg').textContent=`${G.bot_.name} is back.`}
+      break;
+    case 'opp_ready':$('pp1').classList.add('rdy');lobbyStatus(`${NET.names[1-NET.me]||'Your opponent'} is ready.`);if(G&&G.mode==='online'&&G.over&&!$('game').hidden&&!$('result').classList.contains('on'))$('msg').textContent=`${NET.names[1-NET.me]||'Your opponent'} is ready.`;break;
+    case 'wait':$('pp0').classList.add('rdy');if(!$('lobby').hidden)lobbyStatus(NET.names[1-NET.me]?`Waiting for ${NET.names[1-NET.me]}…`:'Waiting for your opponent to open the link…');break;
+    case 'opp_left':{const t=m.left?`${m.name||'Your opponent'} left the duel.`:`${m.name||'Your opponent'} disconnected — waiting for them to come back…`;if(m.left)NET.names[1-NET.me]=null;lobbyStatus(t);$('pp1').classList.remove('rdy');if(G&&G.mode==='online')$('msg').textContent=t;break}
+    case 'settings':{
+      NET.settings=m.settings;drawLobbyTo();
+      const who=m.by===NET.me?'You':(NET.names[m.by]||'Your opponent'),lab=`${lenLabel(m.settings.to)}, ${tLabel(netT())}`;
+      $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');$('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
+      lobbyStatus(`${who} set the match to ${lab}. Tap I'm ready.`);drawPeople();
+      if(G&&G.mode==='online'){G.to=m.settings.to;if(G.matchOver&&!$('game').hidden){$('rBtns').innerHTML=duelOverBtns();$('rSub').textContent=`${who} set the next match to ${lab}.`}}
+      break}
+    case 'round':onlineRound(m);break;
+    case 'opp_skip':if(G&&G.mode==='online'&&G.live)$('msg').textContent=`${G.bot_.name} wants to skip. Tap Skip round to agree.`;break;
+    case 'opp':if(G&&G.mode==='online'&&G.live){if(m.n>0){danger(true,Math.min(m.n,7),7);tone(1200,.03,'square',.02)}else danger(false)}break;
+    case 'miss':if(G&&G.mode==='online'){clearTimeout(G.tSafe);showMiss(m.why,m.fails)}break;
+    case 'end':if(G&&G.mode==='online')onlineEnd(m);break;
+    case 'err':$('msg').textContent=m.msg;lobbyStatus(m.msg);break;
+  }
+}
+const shortName=n=>(n||'Partner').toUpperCase().slice(0,6);
+function onlineRound(m){
+  if(!G||G.mode!=='online'){
+    clearTimers();
+    G={mode:'online',you:0,bot:0,round:0,used:new Set(),to:m.settings?m.settings.to:3};
+  }
+  if(G.round===m.n&&G.pz&&!G.over)return; // already playing this round (reconnect)
+  clearTimers();
+  NET.names=m.names||NET.names;
+  G.bot_={name:NET.names[1-NET.me]||'Partner',short:shortName(NET.names[1-NET.me])};
+  G.to=m.settings?m.settings.to:G.to;
+  TLIM=m.settings&&m.settings.tlim!=null?m.settings.tlim:10;
+  if(m.n===1)G.used=new Set();
+  G.round=m.n;G.you=m.score[NET.me];G.bot=m.score[1-NET.me];
+  $('botName').innerHTML=esc(G.bot_.short)+'<b id="sBot">0</b>';
+  showGame();updScore();
+  G.pz={picks:m.picks,ans:[]};resetRoundUI();
+  $('msg').textContent='ROUND '+G.round;
+  buildDrums(G.pz);toTop();
+  const target=m.typeAt-NET.offset;           // TYPE! in this phone's clock
+  const late=target-Date.now()<2700+5500;     // joined mid-spin: skip the animation
+  requestAnimationFrame(()=>spin(G.pz,late).then(()=>countdown(target)));
+}
+function onlineEnd(m){
+  if(!G||G.over)return;
+  const me=NET.me,who=m.who===null?null:m.who==='tie'?'tie':(m.who===me?'you':'bot');
+  endRound(who,m.word,m.note,m.both,{you:m.score[me],bot:m.score[1-me],matchOver:m.matchOver,examples:m.examples,full:m.full,secs:m.secs});
+  if(m.endless)G.to='inf';
+}
+function startDuel(code,host){
+  try{AC=AC||new AudioContext()}catch(e){}
+  const onSite=DUEL_SERVER||/(^|\.)waggysoft\.net$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  if(!onSite){showLobby(code,host);lobbyStatus('Friend duels only work on waggysoft.net.');$('readyBtn').disabled=true;$('inviteBox').hidden=true;return}
+  showLobby(code,host);lobbyStatus(host?'Opening a room…':'Joining the duel…');connect();
+}
+$('duelBtn').onclick=()=>startDuel(newCode(),true);
+$('nick').addEventListener('input',()=>{S.name=$('nick').value.slice(0,12);save();drawPeople();clearTimeout(NET.tName);NET.tName=setTimeout(()=>net({t:'name',name:myName()}),300)});
+$('readyBtn').onclick=()=>{
+  net({t:'ready'});$('pp0').classList.add('rdy');$('readyBtn').disabled=true;$('readyBtn').textContent='Ready ✓';
+  // Switch to the game screen now, so the iPhone keyboard opens from this tap.
+  const opp=NET.names[1-NET.me];
+  clearTimers();
+  G={mode:'online',you:0,bot:0,round:0,used:new Set(),to:(NET.settings||{}).to||3,over:true,locked:true,bot_:{name:opp||'Partner',short:shortName(opp)}};
+  $('botName').innerHTML=esc(G.bot_.short)+'<b id="sBot">0</b>';updScore();
+  showGame();$('drums').innerHTML='';$('rules').innerHTML='';$('result').classList.remove('on');
+  const g=$('guess');g.disabled=false;g.value='';g.placeholder='Waiting…';lock(true);g.focus({preventScroll:true});
+  $('msg').textContent=opp?`Waiting for ${opp} to get ready…`:'Waiting for your opponent to open the link…';
+};
+$('shareBtn').onclick=async()=>{
+  const url=inviteLink(NET.code),text=`${myName()} challenges you to a Wordslinger duel. Draw! `;
+  if(navigator.share){try{await navigator.share({title:'Wordslinger',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  location.href='sms:&body='+encodeURIComponent(text+url);
+};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(inviteLink(NET.code));$('copyBtn').textContent='Copied!';setTimeout(()=>$('copyBtn').textContent='Copy link',1500)}catch(e){$('copyBtn').textContent='Copy failed'}};
+$('leaveBtn').onclick=()=>{leaveDuel();showSetup()};
+// Opened from an invite link?
+try{const c=new URL(location.href).searchParams.get('duel');if(c&&/^[A-Za-z0-9]{4,8}$/.test(c))startDuel(c.toUpperCase(),false)}catch(e){}
+}
+</script>
+</body>
+</html>
