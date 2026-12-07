@@ -373,8 +373,9 @@ fetch('dict.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{
 const DUEL_SERVER='';
 
 const BOTS={easy:{name:'Dusty',short:'DUSTY',t:[5.5,9.5],fail:.25,type:380},medium:{name:'Ruby Rattler',short:'RUBY',t:[3.8,7.5],fail:.12,type:300},hard:{name:'Kid Lightning',short:'KID',t:[2.2,4.6],fail:.04,type:220}};
-const S={mode:'bot',diff:'medium',to:5,theme:'auto',name:''};
-try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of Object.keys(S))if(k in o)S[k]=o[k]}catch(e){}
+// Every visit opens on a Best of 3 friend duel; name, outlaw and theme are remembered.
+const S={mode:'friend',diff:'medium',to:2,theme:'auto',name:''};
+try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of ['diff','theme','name'])if(k in o)S[k]=o[k]}catch(e){}
 const save=()=>{try{localStorage.qdS=JSON.stringify(S)}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
