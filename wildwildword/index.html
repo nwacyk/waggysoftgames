@@ -382,7 +382,7 @@ function seg(el,opts,get,set){
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);save();seg(el,opts,get,set)};
 }
 function drawMode(){const bot=S.mode!=='friend';$('botOpts').hidden=!bot;$('friendOpts').hidden=bot;$('startBtn').hidden=!bot;$('duelBtn').hidden=bot}
-seg($('modeSeg'),[['bot','Practice vs bot'],['friend','Friend duel']],()=>S.mode,v=>{S.mode=v;drawMode()});
+seg($('modeSeg'),[['bot','Practice duel'],['friend','Friend duel']],()=>S.mode,v=>{S.mode=v;drawMode()});
 drawMode();
 seg($('diffSeg'),[['easy','Dusty · Easy'],['medium','Ruby · Med'],['hard','The Kid · Hard']],()=>S.diff,v=>S.diff=v);
 if(![1,2,3,5,'inf'].includes(S.to))S.to=3;
