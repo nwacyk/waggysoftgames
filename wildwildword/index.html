@@ -87,14 +87,19 @@ body.playing #gearBtn{display:none}
 </style>
 <section id="setup" class="setup">
   <div class="card px">
-    <h2>Pick your outlaw</h2>
-    <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
-    <div class="seg" id="diffSeg"></div>
+    <h2>Choose your duel</h2>
+    <div class="seg" id="modeSeg"></div>
+    <div id="botOpts">
+      <div class="fam">Pick your outlaw</div>
+      <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
+      <div class="seg" id="diffSeg"></div>
+    </div>
+    <p id="friendOpts" style="margin-top:14px" hidden>You'll get a link to text a friend. Your match length is used for the duel.</p>
     <div class="fam">Match length</div>
     <div class="seg" id="toSeg"></div>
   </div>
-  <button class="go" id="startBtn">Duel the bot</button>
-  <button class="go alt" id="duelBtn">Challenge a friend</button>
+  <button class="go" id="startBtn">Start the Duel</button>
+  <button class="go" id="duelBtn" hidden>Start the Duel</button>
 </section>
 
 <style>
@@ -121,9 +126,11 @@ body.playing #gearBtn{display:none}
       <div class="seg"><button class="chipT" id="shareBtn">Text invite</button><button class="chipT" id="copyBtn">Copy link</button></div>
     </div>
     <div class="ppl"><div id="pp0">YOU<b id="ppn0">…</b></div><div id="pp1">OPPONENT<b id="ppn1">waiting</b></div></div>
+    <div class="fam">Match length</div>
+    <div class="seg" id="lobbyTo"></div>
   </div>
   <button class="go" id="readyBtn">I'm ready</button>
-  <button class="ghost" id="leaveBtn">Leave duel</button>
+  <button class="ghost" id="leaveBtn">Exit Duel</button>
 </section>
 
 <style>
@@ -198,16 +205,6 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;position:rel
     <h2>Display</h2>
     <p>Auto follows your phone's light or dark setting.</p>
     <div class="seg" id="themeSeg"></div>
-  </div>
-  <div class="card px">
-    <h2>Cylinders</h2>
-    <p>Two cylinders spin each round. Changes apply from the next spin. Spelling ones pin down letters; shape ones set size and pattern.</p>
-    <div class="fam">Spelling</div><div class="seg" id="poolSpell"></div>
-    <div class="fam">Shape</div><div class="seg" id="poolShape"></div>
-    <div class="fam">Pairing</div>
-    <div class="seg"><button class="chipT" id="smartBtn" aria-pressed="true">Smart pairing</button></div>
-    <p class="note" id="poolNote" style="margin-top:12px"></p>
-    <p class="note" id="dictNote">Dictionary: loading…</p>
   </div>
   <p class="note" id="sheetNote" style="color:#ffeccc;text-align:center;margin:0"></p>
  </div>
@@ -376,9 +373,9 @@ fetch('dict.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(s=>{
 const DUEL_SERVER='';
 
 const BOTS={easy:{name:'Dusty',short:'DUSTY',t:[5.5,9.5],fail:.25,type:380},medium:{name:'Ruby Rattler',short:'RUBY',t:[3.8,7.5],fail:.12,type:300},hard:{name:'Kid Lightning',short:'KID',t:[2.2,4.6],fail:.04,type:220}};
-const S={diff:'medium',to:5,pool:new Set(Object.keys(WHEELS)),smart:true,theme:'auto',name:''};
-try{Object.assign(S,JSON.parse(localStorage.qdS||'{}'));S.pool=new Set(S.pool)}catch(e){}
-const save=()=>{try{localStorage.qdS=JSON.stringify({...S,pool:[...S.pool]})}catch(e){}};
+const S={mode:'bot',diff:'medium',to:5,theme:'auto',name:''};
+try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of Object.keys(S))if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.qdS=JSON.stringify(S)}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -386,23 +383,14 @@ function seg(el,opts,get,set){
   el.innerHTML=opts.map(([v,l])=>`<button aria-pressed="${get()==v}" data-v="${v}">${l}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);save();seg(el,opts,get,set)};
 }
+function drawMode(){const bot=S.mode!=='friend';$('botOpts').hidden=!bot;$('friendOpts').hidden=bot;$('startBtn').hidden=!bot;$('duelBtn').hidden=bot}
+seg($('modeSeg'),[['bot','Practice duel'],['friend','Friend duel']],()=>S.mode,v=>{S.mode=v;drawMode()});
+drawMode();
 seg($('diffSeg'),[['easy','Dusty · Easy'],['medium','Ruby · Med'],['hard','The Kid · Hard']],()=>S.diff,v=>S.diff=v);
 if(![1,2,3,5,'inf'].includes(S.to))S.to=3;
-seg($('toSeg'),[['1','Quickdraw'],['2','Best of 3'],['3','Best of 5'],['5','Best of 9'],['inf','Endless']],()=>S.to,v=>S.to=v==='inf'?v:+v);
-function drawPool(){
-  for(const f of ['spell','shape']){
-    $(f==='spell'?'poolSpell':'poolShape').innerHTML=Object.entries(WHEELS).filter(([,w])=>w.fam===f).map(([k,w])=>`<button class="chipT" data-k="${k}" aria-pressed="${S.pool.has(k)}">${w.name}</button>`).join('');
-  }
-  $('smartBtn').setAttribute('aria-pressed',S.smart);
-  const ok=S.pool.size>=2;$('startBtn').disabled=!ok;$('duelBtn').disabled=!ok;$('startBtn').textContent=ok?'Duel the bot':'Load 2+ cylinders in ⚙';
-  $('poolNote').textContent=ok?`${S.pool.size} cylinders loaded. Every spin is checked against the word list and re-spun if it has fewer than 3 answers. Smart pairing keeps it to one spelling cylinder per round. In a friend duel, the challenger's settings are used.`:'Load at least 2 cylinders.';
-}
-$('sheet').addEventListener('click',e=>{
-  const b=e.target.closest('[data-k]');
-  if(b){const k=b.dataset.k;S.pool.has(k)?S.pool.delete(k):S.pool.add(k);save();drawPool()}
-});
-$('smartBtn').onclick=()=>{S.smart=!S.smart;save();drawPool()};
-drawPool();
+const LEN_OPTS=[['1','Quickdraw'],['2','Best of 3'],['3','Best of 5'],['5','Best of 9'],['inf','Endless']];
+const lenLabel=to=>(LEN_OPTS.find(o=>o[0]==String(to))||['','Best of 5'])[1];
+seg($('toSeg'),LEN_OPTS,()=>S.to,v=>S.to=v==='inf'?v:+v);
 const vv=window.visualViewport;
 function vvUpd(){
   if(!vv)return;
@@ -417,7 +405,7 @@ function applyTheme(){const vt=document.documentElement.dataset.theme;const dark
 seg($('themeSeg'),[['auto','Auto'],['light','Day'],['dark','Night']],()=>S.theme,v=>{S.theme=v;applyTheme()});
 applyTheme();mq.addEventListener?.('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-function openSheet(){$('sheet').hidden=false;$('sheetNote').textContent=G&&G.mode==='online'?'Friend duels use the challenger\'s settings.':(G&&!$('game').hidden?'Cylinder changes take effect next round.':'');$('closeBtn').focus()}
+function openSheet(){$('sheet').hidden=false;$('sheetNote').textContent='';$('closeBtn').focus()}
 function closeSheet(){$('sheet').hidden=true}
 $('gearBtn').onclick=openSheet;$('gearBtn2').onclick=openSheet;
 $('closeBtn').onclick=closeSheet;
@@ -487,8 +475,8 @@ function resetRoundUI(){
 function nextRound(){
   clearTimers();
   G.round++;
-  const pz=makePuzzle([...S.pool],S.smart,G.used,WORDS);
-  if(!pz){$('msg').textContent='No playable combo — load more cylinders.';return}
+  const pz=makePuzzle(Object.keys(WHEELS),true,G.used,WORDS);
+  if(!pz){$('msg').textContent='No playable combo.';return}
   G.pz=pz;resetRoundUI();
   $('msg').textContent='ROUND '+G.round;
   buildDrums(pz);
@@ -612,14 +600,17 @@ function endRound(who,word,note='',both=null,x=null){
   if(x){sample=x.examples||[];full=x.full||sample.length}
   else{full=DICT.filter(w=>fits(w,G.pz.picks)).length;full=Math.max(full,G.pz.ans.length);sample=shuffle(G.pz.ans).slice(0,10);if(word&&!sample.includes(word)&&G.pz.ans.includes(word))sample[0]=word}
   $('rAns').innerHTML=`<span class="lead">${full.toLocaleString()} valid words, e.g.</span>`+sample.map(w=>`<span class="${w===word?'hit':''}">${esc(w)}</span>`).join('');
-  $('rBtns').innerHTML=matchOver?'<button class="go" id="again">Rematch</button><button class="ghost" id="toSetup">Main menu</button>':(endless?'<button class="go" id="next">Next round</button><button class="ghost" id="toSetup">End match</button>':'<button class="go" id="next">Next round</button>');
+  const online=G.mode==='online';
+  $('rBtns').innerHTML=matchOver?(online?duelOverBtns():'<button class="go" id="again">Rematch</button><button class="ghost" id="toSetup">Main menu</button>'):(endless?`<button class="go" id="next">Next round</button><button class="ghost" id="toSetup">${online?'Exit Duel':'End match'}</button>`:'<button class="go" id="next">Next round</button>');
   $('result').classList.add('on');
   setTimeout(()=>$('result').scrollIntoView({block:'nearest',behavior:'smooth'}),350);
   $('msg').textContent='';
   const nb=$('next')||$('again');nb.focus();
 }
+const duelOverBtns=()=>'<button class="go" id="again">Play Again</button>'+(NET.me===0?'<button class="ghost" id="mset">Change Match Settings</button>':'')+'<button class="ghost" id="toSetup">Exit Duel</button>';
 document.addEventListener('click',e=>{
   const id=e.target.id;
+  if(id==='mset'&&G&&G.mode==='online'&&NET.me===0){openMatchSettings();return}
   if(id==='next'||id==='again'){
     if(G.mode==='online'){
       // keep the keyboard up while we wait for the other player
@@ -650,7 +641,21 @@ function showLobby(code,host){
   $('inviteBox').hidden=!host;$('inviteLink').textContent=inviteLink(code);
   $('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
   $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');
+  NET.settings=NET.settings||{to:S.to};drawLobbyTo();
   drawPeople();
+}
+function drawLobbyTo(){
+  if(NET.me>0){const host=NET.names[0]||'The challenger';$('lobbyTo').innerHTML=`<p class="note" style="margin:0">${esc(lenLabel((NET.settings||{}).to??3))} · set by ${esc(host)}</p>`;$('lobbyTo').onclick=null;return}
+  seg($('lobbyTo'),LEN_OPTS,()=>(NET.settings||{}).to??S.to,v=>{const to=v==='inf'?v:+v;NET.settings={...(NET.settings||{}),to};net({t:'settings',settings:{to}})});
+}
+function openMatchSettings(){
+  clearTimers();
+  $('game').hidden=true;$('score').hidden=true;document.body.classList.remove('playing');$('lobby').hidden=false;
+  $('lobbyTitle').textContent='Match settings';$('inviteBox').hidden=true;
+  $('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";$('pp0').classList.remove('rdy');
+  drawLobbyTo();drawPeople();
+  lobbyStatus('Pick a match length, then tap I\'m ready. Changing it resets both players\' ready.');
+  window.scrollTo(0,0);
 }
 function drawPeople(){
   const me=NET.me<0?0:NET.me,them=1-me;
@@ -662,7 +667,7 @@ function connect(){
   NET.closing=false;
   let ws;try{ws=new WebSocket(duelURL(code))}catch(e){lobbyStatus('Couldn\'t reach the duel server.');return}
   NET.ws=ws;
-  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to,pool:[...S.pool],smart:S.smart}:null})};
+  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to}:null})};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onNet(m)};
   ws.onclose=()=>{
     if(NET.ws!==ws)return;NET.ws=null;
@@ -681,18 +686,25 @@ function onNet(m){
     case 'ping':{const o=m.s+(m.rtt||100)/2-Date.now();NET.offset=NET.haveOff?NET.offset*.7+o*.3:o;NET.haveOff=true;net({t:'pong',s:m.s});break}
     case 'full':NET.closing=true;lobbyStatus('That duel already has two players. Ask for a new link.');$('readyBtn').disabled=true;break;
     case 'welcome':
-      NET.me=m.you;NET.names=m.names;if(m.settings)NET.settings=m.settings;drawPeople();
+      NET.me=m.you;NET.names=m.names;if(m.settings)NET.settings=m.settings;drawLobbyTo();drawPeople();
       if(m.phase==='result'){lobbyStatus(`Back in the duel (${m.score[NET.me]}–${m.score[1-NET.me]}). Tap I'm ready for the next round.`);$('pp1').classList.remove('rdy')}
       if(m.phase==='lobby')lobbyStatus(NET.names[1-NET.me]?`${NET.names[1-NET.me]} is here. Tap I'm ready.`:(NET.host?'Waiting for your opponent to open the link…':'Connecting…'));
       break;
     case 'names':
-      NET.names=m.names;drawPeople();
+      NET.names=m.names;drawPeople();if(NET.me>0)drawLobbyTo();
       if(!$('lobby').hidden&&NET.names[1-NET.me])lobbyStatus(`${NET.names[1-NET.me]} is here. Tap I'm ready.`);
       if(G&&G.mode==='online'){G.bot_={name:NET.names[1-NET.me]||'Partner',short:shortName(NET.names[1-NET.me])};$('botName').firstChild.textContent=G.bot_.short;if(m.back)$('msg').textContent=`${G.bot_.name} is back.`}
       break;
     case 'opp_ready':$('pp1').classList.add('rdy');lobbyStatus(`${NET.names[1-NET.me]||'Your opponent'} is ready.`);if(G&&G.mode==='online'&&G.over&&!$('game').hidden&&!$('result').classList.contains('on'))$('msg').textContent=`${NET.names[1-NET.me]||'Your opponent'} is ready.`;break;
     case 'wait':$('pp0').classList.add('rdy');if(!$('lobby').hidden)lobbyStatus(NET.names[1-NET.me]?`Waiting for ${NET.names[1-NET.me]}…`:'Waiting for your opponent to open the link…');break;
-    case 'opp_left':{const t=`${m.name||'Your opponent'} disconnected — waiting for them to come back…`;lobbyStatus(t);$('pp1').classList.remove('rdy');if(G&&G.mode==='online')$('msg').textContent=t;break}
+    case 'opp_left':{const t=m.left?`${m.name||'Your opponent'} left the duel.`:`${m.name||'Your opponent'} disconnected — waiting for them to come back…`;if(m.left)NET.names[1-NET.me]=null;lobbyStatus(t);$('pp1').classList.remove('rdy');if(G&&G.mode==='online')$('msg').textContent=t;break}
+    case 'settings':{
+      NET.settings=m.settings;drawLobbyTo();
+      const who=m.by===NET.me?'You':(NET.names[m.by]||'Your opponent'),lab=lenLabel(m.settings.to);
+      $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');$('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
+      lobbyStatus(`${who} set the match to ${lab}. Tap I'm ready.`);drawPeople();
+      if(G&&G.mode==='online'){G.to=m.settings.to;if(G.matchOver&&!$('game').hidden){$('rBtns').innerHTML=duelOverBtns();$('rSub').textContent=`${who} set the next match to ${lab}.`}}
+      break}
     case 'round':onlineRound(m);break;
     case 'opp':if(G&&G.mode==='online'&&G.live){if(m.n>0){danger(true,Math.min(m.n,7),7);tone(1200,.03,'square',.02)}else danger(false)}break;
     case 'miss':if(G&&G.mode==='online'){clearTimeout(G.tSafe);showMiss(m.why,m.fails)}break;
