@@ -1187,7 +1187,7 @@ function renderInner(){
   }
 }
 // Final ranks for the daily jar, by total beans (out of MAXPTS). min = beans needed.
-const RANKS=[{min:0,name:'Beanless Wench'},{min:200,name:'Bean Burrito'},{min:475,name:'Bean Counter'},{min:650,name:'Buttered Popcorn Enjoyer'},{min:800,name:'All-Knowing Bean'}];
+const RANKS=[{min:0,name:'Beanless Wench'},{min:200,name:'Bean Burrito'},{min:400,name:'Bean Counter'},{min:650,name:'Buttered Popcorn Enjoyer'},{min:1000,name:'All-Knowing Bean'}];
 const rankOf=p=>RANKS.reduce((r,x)=>p>=x.min?x:r,RANKS[0]);
 // One line summing up a guess: "3.2x too high – Not bad", "Dead on!", "In range!"
 function verdict(r,miss,rg){if(miss)return'Time\u2019s up!';if(r.exact)return'Dead on!';
