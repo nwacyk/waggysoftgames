@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboards — WaggySoft</title>
+<meta name="description" content="Top scores for Jellybean Jar, Nucleus and Wordslinger.">
+<meta name="theme-color" content="#FFD21F">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;min-height:100%;background:#FFD21F}
+body{font:17px/1.45 'Bricolage Grotesque',system-ui,sans-serif;color:#0D2470}
+.wrap{max-width:760px;margin:0 auto;padding:20px 18px 48px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.port{width:64px;height:64px;flex:0 0 64px;border-radius:50%;background:conic-gradient(from 30deg,#F7F8FA,#9AA3AD,#E9ECEF,#7C858E,#F7F8FA);border:3px solid #0D2470;box-shadow:4px 5px 0 #0D2470;display:flex;align-items:center;justify-content:center}
+.port span{width:76%;height:76%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3A66F0,#1840C8 45%,#0D2470);border:2px solid #0D2470;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.port img{width:78%;height:auto}
+.top a.home{color:#0D2470;font-weight:800;text-decoration:none}
+.top a.home:hover{text-decoration:underline}
+h1{margin:0;font:400 clamp(40px,9vw,64px)/1 'Bagel Fat One',sans-serif;color:#1840C8}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+.tab{min-height:50px;padding:0 20px;border:3px solid #0D2470;border-radius:999px;background:#fff;color:#0D2470;font:800 17px 'Bricolage Grotesque',system-ui,sans-serif;cursor:pointer;box-shadow:4px 5px 0 #0D2470}
+.tab[aria-selected=true]{background:#1840C8;color:#FFD21F}
+.panel{background:#FFE45C;border:3px solid #0D2470;border-radius:28px;box-shadow:9px 10px 0 #0D2470;padding:20px 20px 16px}
+.panel .wsl-chips{padding:0 0 10px}
+.jarnav[hidden],.wsl-chips[hidden]{display:none}
+.jarnav{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:800}
+.jarnav button{width:44px;height:44px;border:2px solid #0D2470;border-radius:50%;background:#fff;color:#0D2470;font:800 18px system-ui;cursor:pointer}
+.jarnav button:disabled{opacity:.35;cursor:default}
+.play{display:inline-flex;align-items:center;min-height:50px;margin-top:16px;padding:0 22px;border-radius:999px;background:#1840C8;color:#FFD21F;text-decoration:none;font-weight:800;border:3px solid #0D2470;box-shadow:4px 5px 0 #0D2470}
+.foot{margin-top:28px;font-size:14px;text-align:center}
+.foot a{color:#0D2470;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="/" class="port" aria-label="WaggySoft home"><span><img src="/assets/logo-white.png" alt=""></span></a>
+    <div><a class="home" href="/">← waggysoft.net</a><h1>Leaderboards</h1></div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <section class="panel" id="panel" role="tabpanel">
+    <div class="wsl-chips" id="boards"></div>
+    <div class="jarnav" id="jarnav" hidden><button type="button" id="prev" aria-label="Previous jar">‹</button><span id="jarlbl"></span><button type="button" id="next" aria-label="Next jar">›</button></div>
+    <div class="wsl-chips" id="periods"></div>
+    <div id="list" aria-live="polite"></div>
+    <a class="play" id="play" href="/">Play</a>
+  </section>
+  <p class="foot">Names go through a word filter, and anything that slips past can be taken down.<br><a href="/">Back to all games</a></p>
+</div>
+<script src="/assets/lb.js"></script>
+<script>
+const {GAMES, jarNo, fetchBoard, listHtml, esc} = WS;
+WS.ensureCss();
+const order = ['jellybean-jar', 'nucleus', 'wordslinger'];
+let game = 'jellybean-jar', board = null, period = 'all', jar = jarNo();
+function fromHash() {
+  const [g, b] = decodeURIComponent(location.hash.slice(1)).split('/');
+  if (GAMES[g]) game = g;
+  board = b && /^[a-z0-9-]+$/.test(b) ? b : null;
+  if (board && board.startsWith('daily-')) jar = +board.slice(6) || jarNo();
+}
+const $ = (id) => document.getElementById(id);
+function boardsFor(g) {
+  const list = GAMES[g].boards();
+  return g === 'jellybean-jar' ? [`daily-${jar}`, ...list.filter((b) => !b.startsWith('daily-'))] : list;
+}
+async function draw() {
+  const g = GAMES[game];
+  $('tabs').innerHTML = order.map((k) => `<button type="button" role="tab" class="tab" data-g="${k}" aria-selected="${k === game}">${esc(GAMES[k].name)}</button>`).join('');
+  const list = boardsFor(game);
+  if (!board || !(list.includes(board) || (board.startsWith('daily-') && game === 'jellybean-jar'))) board = list[0];
+  if (board.startsWith('daily-')) board = `daily-${jar}`;
+  $('boards').innerHTML = list.map((b) => `<button type="button" class="wsl-chip" data-b="${b}" aria-pressed="${b === board || (b.startsWith('daily-') && board.startsWith('daily-'))}">${esc(b.startsWith('daily-') ? 'Daily jar' : g.label(b))}</button>`).join('');
+  const daily = !!(g.daily && g.daily(board));
+  $('jarnav').hidden = !daily;
+  if (daily) { $('jarlbl').textContent = `Jar #${jar}${jar === jarNo() ? ' · today' : ''}`; $('prev').disabled = jar <= 1; $('next').disabled = jar >= jarNo(); }
+  $('periods').hidden = daily;
+  $('periods').innerHTML = daily ? '' : [['all', 'All time'], ['week', 'This week'], ['today', 'Today']].map(([v, t]) => `<button type="button" class="wsl-chip" data-p="${v}" aria-pressed="${v === period}">${t}</button>`).join('');
+  $('play').href = g.href; $('play').textContent = `Play ${g.name} →`;
+  history.replaceState(null, '', `#${game}/${board}`);
+  const note = g.note ? `<p class="wsl-note">${esc(g.note)}</p>` : '';
+  $('list').innerHTML = note + '<p class="wsl-empty">Loading…</p>';
+  const want = `${game}/${board}/${period}`;
+  try {
+    const r = await fetchBoard(game, board, daily ? 'all' : period);
+    if (want === `${game}/${board}/${period}`) $('list').innerHTML = note + listHtml(game, board, r.entries);
+  } catch (e) { $('list').innerHTML = `<p class="wsl-empty">Couldn’t load the leaderboard. ${esc(e.message)}</p>`; }
+}
+$('tabs').onclick = (e) => { const t = e.target.closest('[data-g]'); if (t) { game = t.dataset.g; board = null; period = 'all'; draw(); } };
+$('boards').onclick = (e) => { const t = e.target.closest('[data-b]'); if (t) { board = t.dataset.b; draw(); } };
+$('periods').onclick = (e) => { const t = e.target.closest('[data-p]'); if (t) { period = t.dataset.p; draw(); } };
+$('prev').onclick = () => { jar = Math.max(1, jar - 1); board = `daily-${jar}`; draw(); };
+$('next').onclick = () => { jar = Math.min(jarNo(), jar + 1); board = `daily-${jar}`; draw(); };
+fromHash(); draw();
+</script>
+</body>
+</html>
