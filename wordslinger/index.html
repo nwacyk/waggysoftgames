@@ -94,9 +94,12 @@ body.playing #gearBtn{display:none}
       <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
       <div class="seg" id="diffSeg"></div>
     </div>
-    <p id="friendOpts" style="margin-top:14px" hidden>You'll get a link to text a friend. Your match length is used for the duel.</p>
+    <p id="friendOpts" style="margin-top:14px" hidden>You'll get a link to text a friend. Your match length and round timer are used for the duel.</p>
     <div class="fam">Match length</div>
     <div class="seg" id="toSeg"></div>
+    <div class="fam">Round timer</div>
+    <div class="seg" id="tSeg"></div>
+    <div class="custom" id="tCustomBox" hidden><input id="tCustom" class="nick" type="number" inputmode="numeric" min="3" max="120" step="1" aria-label="Custom round timer in seconds"><span>seconds (3–120)</span></div>
   </div>
   <button class="go" id="startBtn">Start the Duel</button>
   <button class="go" id="duelBtn" hidden>Start the Duel</button>
@@ -104,6 +107,10 @@ body.playing #gearBtn{display:none}
 
 <style>
 .go.alt{background:#2a1504;color:var(--gold)}
+.custom{display:flex;align-items:center;gap:12px;margin-top:12px;color:var(--mut)}
+.custom .nick{width:110px;text-align:center}
+#skipBtn{height:34px;padding:0 10px;border:3px solid #000;background:#2a1504;color:#e9c98f;font:8px var(--px);box-shadow:2px 2px 0 #000}
+#skipBtn:disabled{opacity:.6}
 .lobby{display:grid;gap:22px;padding-top:22px}
 .nick{height:50px;width:100%;border:3px solid #000;box-shadow:0 0 0 3px var(--gold);background:#0b0603;color:var(--gold);font:14px var(--px);padding:0 12px;text-transform:uppercase}
 .status{font-size:24px;color:var(--txt);margin:14px 0 4px;min-height:28px}
@@ -128,6 +135,11 @@ body.playing #gearBtn{display:none}
     <div class="ppl"><div id="pp0">YOU<b id="ppn0">…</b></div><div id="pp1">OPPONENT<b id="ppn1">waiting</b></div></div>
     <div class="fam">Match length</div>
     <div class="seg" id="lobbyTo"></div>
+    <div id="lobbyTRow">
+      <div class="fam">Round timer</div>
+      <div class="seg" id="lobbyT"></div>
+      <div class="custom" id="lobbyTCustomBox" hidden><input id="lobbyTCustom" class="nick" type="number" inputmode="numeric" min="3" max="120" step="1" aria-label="Custom round timer in seconds"><span>seconds (3–120)</span></div>
+    </div>
   </div>
   <button class="go" id="readyBtn">I'm ready</button>
   <button class="ghost" id="leaveBtn">Exit Duel</button>
@@ -211,7 +223,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;position:rel
 </div>
 <style>
 /* phone play layout: everything that matters sits in the top ~380px, above the keyboard */
-.clock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.clock{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
 #secs{font:12px var(--px);color:var(--gold);min-width:4ch;text-align:right;text-shadow:2px 2px 0 #000}
 .clock.hot #secs{color:var(--red);animation:blink .4s steps(2) infinite}
 .clock.hot .bar i{background:var(--red)}
@@ -266,7 +278,7 @@ body.kb .mini{display:block;text-align:center}
     <span class="cd" id="cd" aria-live="assertive"></span>
     <button class="fire" id="fire">FIRE</button>
   </form>
-  <div class="clock"><div class="bar"><i id="timer"></i></div><span id="secs">10.0</span></div>
+  <div class="clock"><div class="bar"><i id="timer"></i></div><span id="secs">10.0</span><button id="skipBtn" type="button" hidden>Skip round</button></div>
   <div class="msg" id="msg" aria-live="polite"></div>
   <div class="result" id="result">
     <h3 id="rTitle"></h3>
@@ -389,8 +401,8 @@ const DUEL_SERVER='';
 
 const BOTS={easy:{name:'Dusty',short:'DUSTY',t:[5.5,9.5],fail:.25,type:380},medium:{name:'Ruby Rattler',short:'RUBY',t:[3.8,7.5],fail:.12,type:300},hard:{name:'Kid Lightning',short:'KID',t:[2.2,4.6],fail:.04,type:220}};
 // Every visit opens on a Best of 3 friend duel; name, outlaw and theme are remembered.
-const S={mode:'friend',diff:'medium',to:2,theme:'auto',name:''};
-try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of ['diff','theme','name'])if(k in o)S[k]=o[k]}catch(e){}
+const S={mode:'friend',diff:'medium',to:2,tsel:'10',tcustom:60,theme:'auto',name:''};
+try{const o=JSON.parse(localStorage.qdS||'{}');for(const k of ['diff','theme','name','tcustom'])if(k in o)S[k]=o[k]}catch(e){}
 const save=()=>{try{localStorage.qdS=JSON.stringify(S)}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -407,6 +419,15 @@ if(![1,2,3,5,'inf'].includes(S.to))S.to=3;
 const LEN_OPTS=[['1','Quickdraw'],['2','Best of 3'],['3','Best of 5'],['5','Best of 9'],['inf','Endless']];
 const lenLabel=to=>(LEN_OPTS.find(o=>o[0]==String(to))||['','Best of 5'])[1];
 seg($('toSeg'),LEN_OPTS,()=>S.to,v=>S.to=v==='inf'?v:+v);
+// Round timer: 0 = no timer, else 3-120 seconds
+const TOPTS=[['0','No timer'],['5','5s'],['10','10s'],['30','30s'],['custom','Custom']];
+const clampT=n=>Math.max(3,Math.min(120,Math.round(+n||0)));
+const curTlim=()=>S.tsel==='custom'?clampT(S.tcustom):+S.tsel;
+const tLabel=s=>s?`${s}s rounds`:'no timer';
+const tSelOf=s=>['0','5','10','30'].includes(String(s))?String(s):'custom';
+function drawT(){$('tCustomBox').hidden=S.tsel!=='custom';$('tCustom').value=clampT(S.tcustom)}
+seg($('tSeg'),TOPTS,()=>S.tsel,v=>{S.tsel=v;drawT()});drawT();
+$('tCustom').addEventListener('change',()=>{S.tcustom=clampT($('tCustom').value);$('tCustom').value=S.tcustom;save()});
 const vv=window.visualViewport;
 function vvUpd(){
   if(!vv)return;
@@ -474,26 +495,26 @@ function showSetup(){
 }
 function startMatch(){
   clearTimers();
-  G={mode:'bot',you:0,bot:0,round:0,used:new Set(),bot_:BOTS[S.diff],to:S.to};
+  G={mode:'bot',you:0,bot:0,round:0,used:new Set(),bot_:BOTS[S.diff],to:S.to,tlim:curTlim()};
   $('botName').innerHTML=G.bot_.short+'<b id="sBot">0</b>';
   showGame();updScore();nextRound();
 }
 function updScore(){$('sYou').textContent=G.you;$('sBot').textContent=G.bot;$('mini').textContent=`1P ${G.you} · ${G.bot_.short} ${G.bot}`}
 
-const TLIM=10;
+let TLIM=10;   // seconds per round, 0 = no timer
 function resetRoundUI(){
   G.live=false;G.over=false;G.pending=null;
   $('result').classList.remove('on');
   danger(false);
   const g=$('guess');g.value='';g.disabled=false;g.placeholder='Wait for the draw';lock(true);g.focus({preventScroll:true});$('cd').className='cd';g.classList.remove('missed');
-  $('timer').style.transition='none';$('timer').style.transform='scaleX(1)';$('secs').textContent=TLIM.toFixed(1);document.querySelector('.clock').classList.remove('hot');
+  $('timer').style.transition='none';$('timer').style.transform='scaleX(1)';$('secs').textContent=TLIM?TLIM.toFixed(1):'∞';document.querySelector('.clock').classList.remove('hot');$('skipBtn').hidden=TLIM>0;$('skipBtn').disabled=false;$('skipBtn').textContent='Skip round';
 }
 function nextRound(){
   clearTimers();
   G.round++;
   const pz=makePuzzle(Object.keys(WHEELS),true,G.used,WORDS);
   if(!pz){$('msg').textContent='No playable combo.';return}
-  G.pz=pz;resetRoundUI();
+  TLIM=G.tlim;G.pz=pz;resetRoundUI();
   $('msg').textContent='ROUND '+G.round;
   buildDrums(pz);
   toTop();
@@ -521,18 +542,22 @@ function draw(){
   $('msg').textContent='';
   const g=$('guess');g.value='';g.placeholder='Type a word';g.focus({preventScroll:true});liveCheck();
   toTop();
-  const tb=$('timer');tb.offsetHeight;tb.style.transition=`transform ${TLIM}s linear`;tb.style.transform='scaleX(0)';
-  const ck=document.querySelector('.clock');
-  G.tClock=setInterval(()=>{const left=Math.max(0,TLIM-(performance.now()-G.t0)/1000);$('secs').textContent=left.toFixed(1);ck.classList.toggle('hot',left<=3)},100);
+  if(TLIM>0){
+    const tb=$('timer');tb.offsetHeight;tb.style.transition=`transform ${TLIM}s linear`;tb.style.transform='scaleX(0)';
+    const ck=document.querySelector('.clock');
+    G.tClock=setInterval(()=>{const left=Math.max(0,TLIM-(performance.now()-G.t0)/1000);$('secs').textContent=left.toFixed(1);ck.classList.toggle('hot',left<=3)},100);
+  }
   if(G.mode==='online')return;   // the server runs the clock and decides the round
-  G.tLimit=setTimeout(()=>{if(!G.pending)endRound(null)},TLIM*1000);
+  if(TLIM>0)G.tLimit=setTimeout(()=>{if(!G.pending)endRound(null)},TLIM*1000);
   // bot plan
   const B=G.bot_,n=G.pz.ans.length;
   let fail=B.fail+(n<6?.15:0);
-  if(Math.random()<fail){G.botWord=null;return}
+  // With no timer the bot never gives up; a "miss" just makes it slow.
+  const stumped=Math.random()<fail;
+  if(stumped&&TLIM>0){G.botWord=null;return}
   const word=rnd(G.pz.ans.slice().sort((a,b)=>a.length-b.length).slice(0,Math.max(3,Math.ceil(n*.7))));
-  const [a,b]=B.t;let t=a+Math.random()*(b-a)+(n<6?1.8:n<15?.7:0);
-  if(t>TLIM-.3){G.botWord=null;return}
+  const [a,b]=B.t;let t=a+Math.random()*(b-a)+(n<6?1.8:n<15?.7:0)+(stumped?8+Math.random()*10:0);
+  if(TLIM>0&&t>TLIM-.3){G.botWord=null;return}
   const typeMs=word.length*B.type,startMs=Math.max(300,t*1000-typeMs);
   G.botWord=word;
   G.tBot=setTimeout(()=>{
@@ -618,7 +643,7 @@ function endRound(who,word,note='',both=null,x=null){
   const opp=G.bot_.name;
   $('rTitle').textContent=matchOver?(G.you>G.bot?(G.to===1?'Fastest gun in the West!':'You win the duel!'):opp+' wins the duel'):who==='you'?'Bullseye!':who==='bot'?opp+' drew first':who==='tie'?'Dead heat!':'Draw! Nobody fired';
   const t=secs?` in ${secs}s`:'';
-  $('rSub').textContent=note?note+(who==='tie'?' No points this round.':''):who==='you'?`${word.toUpperCase()}${t}`:who==='bot'?`${opp} fired ${word.toUpperCase()}${t}`:'10 seconds ran out. No points this round.';
+  $('rSub').textContent=note?note+(who==='tie'?' No points this round.':''):who==='you'?`${word.toUpperCase()}${t}`:who==='bot'?`${opp} fired ${word.toUpperCase()}${t}`:`${TLIM} seconds ran out. No points this round.`;
   let sample,full;
   if(x){sample=x.examples||[];full=x.full||sample.length}
   else{full=DICT.filter(w=>fits(w,G.pz.picks)).length;full=Math.max(full,G.pz.ans.length);sample=shuffle(G.pz.ans).slice(0,10);if(word&&!sample.includes(word)&&G.pz.ans.includes(word))sample[0]=word}
@@ -646,6 +671,11 @@ document.addEventListener('click',e=>{
   }
   if(id==='toSetup'||e.target.closest('#menuBtn')){clearTimers();if(G)G.over=true;if(G&&G.mode==='online')leaveDuel();showSetup()}
 });
+$('skipBtn').onclick=()=>{
+  if(!G||G.over||!G.live)return;
+  if(G.mode==='online'){net({t:'skip'});$('skipBtn').disabled=true;$('skipBtn').textContent='Skip asked';$('msg').textContent=`Waiting for ${G.bot_.name} to skip too…`;return}
+  endRound(null,null,'Round skipped. No points this round.');
+};
 $('startBtn').onclick=()=>{try{AC=AC||new AudioContext()}catch(e){}startMatch()};
 
 // ---------- friend duels ----------
@@ -664,13 +694,24 @@ function showLobby(code,host){
   $('inviteBox').hidden=!host;$('inviteLink').textContent=inviteLink(code);
   $('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
   $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');
-  NET.settings=NET.settings||{to:S.to};drawLobbyTo();
+  NET.settings=NET.settings||{to:S.to,tlim:curTlim()};drawLobbyTo();
   drawPeople();
 }
+const netT=()=>{const s=(NET.settings||{}).tlim;return s==null?10:s};
 function drawLobbyTo(){
-  if(NET.me>0){const host=NET.names[0]||'The challenger';$('lobbyTo').innerHTML=`<p class="note" style="margin:0">${esc(lenLabel((NET.settings||{}).to??3))} · set by ${esc(host)}</p>`;$('lobbyTo').onclick=null;return}
+  if(NET.me>0){
+    const host=NET.names[0]||'The challenger';
+    $('lobbyTo').innerHTML=`<p class="note" style="margin:0">${esc(lenLabel((NET.settings||{}).to??3))} · ${esc(tLabel(netT()))} · set by ${esc(host)}</p>`;$('lobbyTo').onclick=null;
+    $('lobbyTRow').hidden=true;return;
+  }
+  $('lobbyTRow').hidden=false;
   seg($('lobbyTo'),LEN_OPTS,()=>(NET.settings||{}).to??S.to,v=>{const to=v==='inf'?v:+v;NET.settings={...(NET.settings||{}),to};net({t:'settings',settings:{to}})});
+  NET.lobbyTSel=tSelOf(netT());
+  seg($('lobbyT'),TOPTS,()=>NET.lobbyTSel,v=>{NET.lobbyTSel=v;const tl=v==='custom'?clampT($('lobbyTCustom').value||S.tcustom):+v;NET.settings={...(NET.settings||{}),tlim:tl};$('lobbyTCustomBox').hidden=v!=='custom';net({t:'settings',settings:{tlim:tl}})});
+  $('lobbyTCustomBox').hidden=NET.lobbyTSel!=='custom';
+  if(NET.lobbyTSel==='custom'&&document.activeElement!==$('lobbyTCustom'))$('lobbyTCustom').value=netT()||clampT(S.tcustom);
 }
+$('lobbyTCustom').addEventListener('change',()=>{const tl=clampT($('lobbyTCustom').value);$('lobbyTCustom').value=tl;S.tcustom=tl;save();NET.settings={...(NET.settings||{}),tlim:tl};net({t:'settings',settings:{tlim:tl}})});
 function openMatchSettings(){
   clearTimers();
   $('game').hidden=true;$('score').hidden=true;document.body.classList.remove('playing');$('lobby').hidden=false;
@@ -690,7 +731,7 @@ function connect(){
   NET.closing=false;
   let ws;try{ws=new WebSocket(duelURL(code))}catch(e){lobbyStatus('Couldn\'t reach the duel server.');return}
   NET.ws=ws;
-  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to}:null})};
+  ws.onopen=()=>{NET.retry=0;net({t:'hello',token:NET.token,name:myName(),settings:NET.host?{to:S.to,tlim:curTlim()}:null})};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onNet(m)};
   ws.onclose=()=>{
     if(NET.ws!==ws)return;NET.ws=null;
@@ -723,12 +764,13 @@ function onNet(m){
     case 'opp_left':{const t=m.left?`${m.name||'Your opponent'} left the duel.`:`${m.name||'Your opponent'} disconnected — waiting for them to come back…`;if(m.left)NET.names[1-NET.me]=null;lobbyStatus(t);$('pp1').classList.remove('rdy');if(G&&G.mode==='online')$('msg').textContent=t;break}
     case 'settings':{
       NET.settings=m.settings;drawLobbyTo();
-      const who=m.by===NET.me?'You':(NET.names[m.by]||'Your opponent'),lab=lenLabel(m.settings.to);
+      const who=m.by===NET.me?'You':(NET.names[m.by]||'Your opponent'),lab=`${lenLabel(m.settings.to)}, ${tLabel(netT())}`;
       $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');$('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
       lobbyStatus(`${who} set the match to ${lab}. Tap I'm ready.`);drawPeople();
       if(G&&G.mode==='online'){G.to=m.settings.to;if(G.matchOver&&!$('game').hidden){$('rBtns').innerHTML=duelOverBtns();$('rSub').textContent=`${who} set the next match to ${lab}.`}}
       break}
     case 'round':onlineRound(m);break;
+    case 'opp_skip':if(G&&G.mode==='online'&&G.live)$('msg').textContent=`${G.bot_.name} wants to skip. Tap Skip round to agree.`;break;
     case 'opp':if(G&&G.mode==='online'&&G.live){if(m.n>0){danger(true,Math.min(m.n,7),7);tone(1200,.03,'square',.02)}else danger(false)}break;
     case 'miss':if(G&&G.mode==='online'){clearTimeout(G.tSafe);showMiss(m.why,m.fails)}break;
     case 'end':if(G&&G.mode==='online')onlineEnd(m);break;
@@ -746,6 +788,7 @@ function onlineRound(m){
   NET.names=m.names||NET.names;
   G.bot_={name:NET.names[1-NET.me]||'Partner',short:shortName(NET.names[1-NET.me])};
   G.to=m.settings?m.settings.to:G.to;
+  TLIM=m.settings&&m.settings.tlim!=null?m.settings.tlim:10;
   if(m.n===1)G.used=new Set();
   G.round=m.n;G.you=m.score[NET.me];G.bot=m.score[1-NET.me];
   $('botName').innerHTML=esc(G.bot_.short)+'<b id="sBot">0</b>';
