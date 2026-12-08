@@ -27,6 +27,11 @@ body.day{color-scheme:light;--bg:#f1dcae;--wood:#c48c52;--wood2:#b47c44;--txt:#2
 body.day::after{background:repeating-linear-gradient(#0000 0 2px,#00000010 2px 3px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* Desktop: scale the whole game to fill big screens. --z is set by the script below; phones and tablets stay at 1. */
+body{zoom:var(--z,1);min-height:calc(100vh / var(--z,1))}
+</style>
+<script>(()=>{const fine=matchMedia('(hover:hover) and (pointer:fine)'),f=()=>{const z=fine.matches?Math.max(1,Math.min(2.2,innerWidth/720,innerHeight/740)):1;document.documentElement.style.setProperty('--z',(Math.floor(z*20)/20).toFixed(2))};f();addEventListener('resize',f);fine.addEventListener('change',f)})()</script>
 </head>
 <body>
 
@@ -95,7 +100,12 @@ body.playing #gearBtn{display:none}
       <p>The bot picks a real answer and types it out. Beat it to the draw.</p>
       <div class="seg" id="diffSeg"></div>
     </div>
-    <p id="friendOpts" style="margin-top:14px" hidden>You'll get a link to send to a rival.</p>
+    <div id="friendOpts" style="margin-top:14px" hidden>
+      <p>Make a room and tell your rival the code, or type in theirs.</p>
+      <div class="fam">Join a room</div>
+      <form class="joinrow" id="joinForm" autocomplete="off"><input id="joinCode" class="nick code" maxlength="5" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Room code"><button class="chipT" id="joinBtn" type="submit">Join</button></form>
+      <p class="note" id="joinNote" style="margin:8px 0 0;min-height:1em"></p>
+    </div>
     <div class="fam">Match length</div>
     <div class="seg" id="toSeg"></div>
     <div class="fam">Round timer</div>
@@ -103,7 +113,7 @@ body.playing #gearBtn{display:none}
     <div class="custom" id="tCustomBox" hidden><input id="tCustom" class="nick" type="number" inputmode="numeric" min="3" max="120" step="1" aria-label="Custom round timer in seconds"><span>seconds (3–120)</span></div>
   </div>
   <button class="go" id="startBtn">Start the Duel</button>
-  <button class="go" id="duelBtn" hidden>Start the Duel</button>
+  <button class="go" id="duelBtn" hidden>Make a Room</button>
 </section>
 <style>#result .wsl-join{font:18px var(--vt)}#result .wsl-join .wsl-jbtn{font:10px var(--px)}</style>
 
@@ -117,7 +127,8 @@ body.playing #gearBtn{display:none}
 .nick{height:50px;width:100%;border:3px solid #000;box-shadow:0 0 0 3px var(--gold);background:#0b0603;color:var(--gold);font:14px var(--px);padding:0 12px;text-transform:uppercase}
 .status{font-size:24px;color:var(--txt);margin:14px 0 4px;min-height:28px}
 .card .status{color:#ffeccc}
-.link{background:#0b0603;border:3px solid #000;padding:10px 12px;font:10px/1.6 var(--px);color:var(--gold);word-break:break-all;margin:6px 0 12px}
+.roomcode{background:#0b0603;border:3px solid #000;box-shadow:0 0 0 3px var(--gold);padding:12px;font:28px/1 var(--px);letter-spacing:.3em;color:var(--gold);text-align:center;margin:8px 0 14px;user-select:all}
+.joinrow{display:flex;gap:10px}.joinrow .code{flex:1;min-width:0;text-align:center;letter-spacing:.3em;font-size:16px}.joinrow .chipT{min-width:84px}
 .ppl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .ppl div{background:#0b0603;border:3px solid #000;padding:10px;font:9px/1.6 var(--px);color:#d6b48c;text-align:center}
 .ppl div b{display:block;color:var(--gold);font-size:11px;font-weight:400;margin-top:4px}
@@ -130,9 +141,9 @@ body.playing #gearBtn{display:none}
     <input id="nick" class="nick" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false">
     <p class="status" id="lobbyStatus" aria-live="polite">Opening a room…</p>
     <div id="inviteBox" hidden>
-      <div class="fam">Send this link to your opponent</div>
-      <div class="link" id="inviteLink"></div>
-      <div class="seg"><button class="chipT" id="shareBtn">Text invite</button><button class="chipT" id="copyBtn">Copy link</button></div>
+      <div class="fam" id="roomHint">Room code</div>
+      <div class="roomcode" id="roomCode" aria-live="polite"></div>
+      <div class="seg"><button class="chipT" id="copyBtn">Copy code</button></div>
     </div>
     <div class="ppl"><div id="pp0">YOU<b id="ppn0">…</b></div><div id="pp1">OPPONENT<b id="ppn1">waiting</b></div></div>
     <div class="fam">Match length</div>
@@ -703,15 +714,14 @@ const NET={ws:null,code:null,host:false,me:-1,offset:0,haveOff:false,names:['','
 function net(o){if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o))}
 function duelURL(code){const base=DUEL_SERVER||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel');return base+'/room/'+code}
 function newCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(5));for(const n of r)s+=A[n%A.length];return s}
-function inviteLink(code){const u=new URL(location.href);u.search='?duel='+code;u.hash='';return u.toString()}
 function lobbyStatus(t){$('lobbyStatus').textContent=t}
 function myName(){return (S.name||'').trim()||'Stranger'}
 function showLobby(code,host){
   NET.code=code;NET.host=host;
   $('setup').hidden=true;$('game').hidden=true;$('score').hidden=true;$('lobby').hidden=false;document.body.classList.remove('playing');
-  $('lobbyTitle').textContent=host?'Challenge a friend':'You\'ve been challenged';
+  $('lobbyTitle').textContent=host?'Your room':'Joined a room';
   $('nick').value=S.name||'';
-  $('inviteBox').hidden=!host;$('inviteLink').textContent=inviteLink(code);
+  $('inviteBox').hidden=false;$('roomCode').textContent=code;$('roomHint').textContent=host?'Room code · tell your rival':'Room code';
   $('readyBtn').disabled=false;$('readyBtn').textContent="I'm ready";
   $('pp0').classList.remove('rdy');$('pp1').classList.remove('rdy');
   NET.settings=NET.settings||{to:S.to,tlim:curTlim()};drawLobbyTo();
@@ -768,11 +778,11 @@ function leaveDuel(){
 function onNet(m){
   switch(m.t){
     case 'ping':{const o=m.s+(m.rtt||100)/2-Date.now();NET.offset=NET.haveOff?NET.offset*.7+o*.3:o;NET.haveOff=true;net({t:'pong',s:m.s});break}
-    case 'full':NET.closing=true;lobbyStatus('That duel already has two players. Ask for a new link.');$('readyBtn').disabled=true;break;
+    case 'full':NET.closing=true;lobbyStatus('That room already has two players. Check the code, or make a new room.');$('readyBtn').disabled=true;break;
     case 'welcome':
       NET.me=m.you;NET.names=m.names;if(m.settings)NET.settings=m.settings;drawLobbyTo();drawPeople();
       if(m.phase==='result'){lobbyStatus(`Back in the duel (${m.score[NET.me]}–${m.score[1-NET.me]}). Tap I'm ready for the next round.`);$('pp1').classList.remove('rdy')}
-      if(m.phase==='lobby')lobbyStatus(NET.names[1-NET.me]?`${NET.names[1-NET.me]} is here. Tap I'm ready.`:(NET.host?'Waiting for your opponent to open the link…':'Connecting…'));
+      if(m.phase==='lobby')lobbyStatus(NET.names[1-NET.me]?`${NET.names[1-NET.me]} is here. Tap I'm ready.`:(NET.host?'Waiting for your rival to join with the code…':'Nobody else is in this room yet. Double-check the code with your rival.'));
       break;
     case 'names':
       NET.names=m.names;drawPeople();if(NET.me>0)drawLobbyTo();
@@ -780,7 +790,7 @@ function onNet(m){
       if(G&&G.mode==='online'){G.bot_={name:NET.names[1-NET.me]||'Partner',short:shortName(NET.names[1-NET.me])};$('botName').firstChild.textContent=G.bot_.short;if(m.back)$('msg').textContent=`${G.bot_.name} is back.`}
       break;
     case 'opp_ready':$('pp1').classList.add('rdy');lobbyStatus(`${NET.names[1-NET.me]||'Your opponent'} is ready.`);if(G&&G.mode==='online'&&G.over&&!$('game').hidden&&!$('result').classList.contains('on'))$('msg').textContent=`${NET.names[1-NET.me]||'Your opponent'} is ready.`;break;
-    case 'wait':$('pp0').classList.add('rdy');if(!$('lobby').hidden)lobbyStatus(NET.names[1-NET.me]?`Waiting for ${NET.names[1-NET.me]}…`:'Waiting for your opponent to open the link…');break;
+    case 'wait':$('pp0').classList.add('rdy');if(!$('lobby').hidden)lobbyStatus(NET.names[1-NET.me]?`Waiting for ${NET.names[1-NET.me]}…`:'Waiting for your rival to join…');break;
     case 'opp_left':{const t=m.left?`${m.name||'Your opponent'} left the duel.`:`${m.name||'Your opponent'} disconnected — waiting for them to come back…`;if(m.left)NET.names[1-NET.me]=null;lobbyStatus(t);$('pp1').classList.remove('rdy');if(G&&G.mode==='online')$('msg').textContent=t;break}
     case 'settings':{
       NET.settings=m.settings;drawLobbyTo();
@@ -844,14 +854,13 @@ $('readyBtn').onclick=()=>{
   $('botName').innerHTML=esc(G.bot_.short)+'<b id="sBot">0</b>';updScore();
   showGame();$('drums').innerHTML='';$('rules').innerHTML='';$('result').classList.remove('on');
   const g=$('guess');g.disabled=false;g.value='';g.placeholder='Waiting…';lock(true);g.focus({preventScroll:true});
-  $('msg').textContent=opp?`Waiting for ${opp} to get ready…`:'Waiting for your opponent to open the link…';
+  $('msg').textContent=opp?`Waiting for ${opp} to get ready…`:'Waiting for your rival to join…';
 };
-$('shareBtn').onclick=async()=>{
-  const url=inviteLink(NET.code),text=`${myName()} challenges you to a Wordslinger duel. Draw! `;
-  if(navigator.share){try{await navigator.share({title:'Wordslinger',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  location.href='sms:&body='+encodeURIComponent(text+url);
-};
-$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(inviteLink(NET.code));$('copyBtn').textContent='Copied!';setTimeout(()=>$('copyBtn').textContent='Copy link',1500)}catch(e){$('copyBtn').textContent='Copy failed'}};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(NET.code);$('copyBtn').textContent='Copied!'}catch(e){$('copyBtn').textContent='Copy failed'}setTimeout(()=>$('copyBtn').textContent='Copy code',1500)};
+$('joinCode').addEventListener('input',()=>{const el=$('joinCode'),v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(el.value!==v)el.value=v;$('joinNote').textContent=''});
+$('joinForm').onsubmit=e=>{e.preventDefault();const v=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(v.length!==5){$('joinNote').textContent='Room codes are 5 letters and numbers.';$('joinCode').focus();return}
+  $('joinCode').value='';startDuel(v,false)};
 $('leaveBtn').onclick=()=>{leaveDuel();showSetup()};
 // Opened from an invite link?
 try{const c=new URL(location.href).searchParams.get('duel');if(c&&/^[A-Za-z0-9]{4,8}$/.test(c))startDuel(c.toUpperCase(),false)}catch(e){}

@@ -33,6 +33,14 @@ button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:2px solid var(--bonus);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* Desktop: scale the game to fill big screens. The script below sets --z (1 on phones and tablets) and the zm class. */
+html.zm .app,html.zm .home,html.zm .veil .card,html.zm .menu{zoom:var(--z)}
+html.zm .app{min-height:calc(100vh / var(--z));height:calc(100vh / var(--z))}
+html.zm .stage{flex:1 1 0;height:auto;min-height:250px}
+html.zm .controls{padding-bottom:22px}
+</style>
+<script>(()=>{const fine=matchMedia('(hover:hover) and (pointer:fine)'),r=document.documentElement,f=()=>{const z=fine.matches?Math.max(1,Math.min(2,innerWidth/760,innerHeight/720)):1,q=Math.floor(z*20)/20;r.style.setProperty('--z',q.toFixed(2));r.classList.toggle('zm',q>1)};f();addEventListener('resize',f);fine.addEventListener('change',f)})()</script>
 </head>
 <body>
 <style>
@@ -510,7 +518,7 @@ const probe=document.createElement("span");probe.style.cssText="position:absolut
 const probe2=probe.cloneNode();probe2.style.color="var(--part)";document.body.appendChild(probe2);
 let colInk="#888",colBon="#f5b94a",colPart="#e8835f",frame=0;
 function readCols(){colInk=getComputedStyle(document.body).color;colBon=getComputedStyle(probe).color;colPart=getComputedStyle(probe2).color}
-function fit(c,x){const d=devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}x.setTransform(d,0,0,d,0,0)}
+function fit(c,x){const d=(devicePixelRatio||1)*(c.closest(".app,.home")&&document.documentElement.classList.contains("zm")?parseFloat(document.documentElement.style.getPropertyValue("--z"))||1:1),w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}x.setTransform(d,0,0,d,0,0)}
 /* trails start at the back edge of each word (opposite its direction of travel) instead of its middle */
 function tailPoint(p,x,y,w,h){
   if(p.lx===undefined){p.lx=x;p.ly=y;p.dx=0;p.dy=0}
