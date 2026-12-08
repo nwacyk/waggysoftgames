@@ -420,6 +420,12 @@ body.filling .wrap{z-index:auto}
 .switch::before{display:none!important}
 .setrow{min-height:48px}.setrow>span{font-size:14px}
 </style>
+<style>
+/* Desktop: scale the game to fill big screens. The script below sets --z (1 on phones and tablets) plus the zm and fine classes. */
+html.zm .wrap,html.zm .modal .sheet{zoom:var(--z)}
+html.fine body.asking .wrap{padding-bottom:40px}
+</style>
+<script>(()=>{const fine=matchMedia('(hover:hover) and (pointer:fine)'),r=document.documentElement,f=()=>{const z=fine.matches?Math.max(1,Math.min(1.8,innerWidth/1100,innerHeight/760)):1,q=Math.floor(z*20)/20;r.style.setProperty('--z',q.toFixed(2));r.classList.toggle('zm',q>1);r.classList.toggle('fine',fine.matches)};f();addEventListener('resize',f);fine.addEventListener('change',f)})()</script>
 </head>
 <body>
 <svg id="bg" class="bgbeans" aria-hidden="true"></svg>
@@ -1072,8 +1078,9 @@ function fillJar(){
 }
 function finishFill(){if(!fill.on)return;fill.t.forEach(clearTimeout);fill.t=[];drawJar(false);zoomOut()}
 const nojar=()=>document.body.classList.contains('nojar');
-function fromMini(box){const m=$('mini').getBoundingClientRect(),r=box.getBoundingClientRect();
-  const s0=Math.max(.08,m.height/Math.max(1,r.height)),dx=(m.left+m.width/2)-innerWidth/2,dy=(m.top+m.height/2)-innerHeight/2;
+const pageZ=()=>document.documentElement.classList.contains('zm')?parseFloat(document.documentElement.style.getPropertyValue('--z'))||1:1;
+function fromMini(box){const m=$('mini').getBoundingClientRect(),r=box.getBoundingClientRect(),z=pageZ();
+  const s0=Math.max(.08,m.height/Math.max(1,r.height)),dx=((m.left+m.width/2)-innerWidth/2)/z,dy=((m.top+m.height/2)-innerHeight/2)/z;
   return `translate(calc(-50% + ${dx.toFixed(0)}px),calc(-50% + ${dy.toFixed(0)}px)) scale(${s0.toFixed(3)})`}
 // Carnival marquee bulbs: drawn once each and spaced evenly so the corners never double up
 function paintBulbs(){const jb=$('jarbox');if(!jb)return;let L=jb.querySelector('.bulbs');
@@ -1097,7 +1104,7 @@ function zoomIn(){const box=document.querySelector('.jarbox');
     box.style.transition='';box.style.transform='translate(-50%,-50%) scale(1)';$('dim').classList.add('on');return}
   const r=box.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
   const s=Math.max(1,Math.min(1.18,.92*vw/r.width,.72*vh/r.height)),sv=Math.min(1.45,Math.max(1,1.32/s));
-  const dx=vw/2-(r.left+r.width/2),dy=vh/2-(r.top+r.height/2);
+  const z=pageZ(),dx=(vw/2-(r.left+r.width/2))/z,dy=(vh/2-(r.top+r.height/2))/z;
   box.classList.add('zoom');box.style.transform=`translate(${dx.toFixed(0)}px,${dy.toFixed(0)}px) scale(${s.toFixed(3)})`;$('jar').style.transform=`scale(${sv.toFixed(3)})`;$('dim').classList.add('on')}
 function zoomOut(){const box=document.querySelector('.jarbox');
   if(box.classList.contains('floating')){box.style.transform=fromMini(box);$('dim').classList.remove('on');fill.on=false;
@@ -1128,7 +1135,7 @@ function postFx(){const k=screenKey(),fresh=k!==lastKey;lastKey=k;const card=$('
   const last=qs.length-1,big=(PRAC&&PRAC.setup)?false:mode==='endless'?(!E.tier||E.over):(state.i>=qs.length||(state.i===0&&!state.t[0]&&!state.g.length)||(state.i===last&&!state.t[last]&&state.g.length<=last)||(JARMODE&&state.g.length>0));
   if(!$('jarbox')||!$('jarbox').classList.contains('floating'))document.body.classList.toggle('nojar',!big);
   const asking=!!$('g');document.body.classList.toggle('asking',asking);
-  if(asking&&fresh)requestAnimationFrame(()=>{const r=document.querySelector('.hrow').getBoundingClientRect();window.scrollTo({top:Math.max(0,r.top+scrollY-10),behavior:'instant'})});
+  if(asking&&fresh&&!document.documentElement.classList.contains('fine'))requestAnimationFrame(()=>{const r=document.querySelector('.hrow').getBoundingClientRect();window.scrollTo({top:Math.max(0,r.top+scrollY-10),behavior:'instant'})});
   if(fresh&&!reduceMotion()){card.classList.remove('enter');void card.offsetWidth;card.classList.add('enter')}
   card.querySelectorAll('.meter i[data-w]').forEach(i=>{if(fresh&&!reduceMotion()){i.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=i.dataset.w))}else i.style.width=i.dataset.w});
   if(!fresh||reduceMotion())return;
