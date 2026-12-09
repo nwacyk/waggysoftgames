@@ -1,7 +1,9 @@
 /* WaggySoft leaderboards: shared by every game and the /leaderboards/ page.
    window.WS.start(game, mode)            count a play when a round starts
-   window.WS.post(el, {game, mode, board, key, score, stats, summary, btnClass})
-                                          record a finished round; if it can go on a board, show "Join leaderboard" in el
+   window.WS.post(el, {game, mode, board, key, score, stats, summary, btnClass, auto})
+                                          record a finished round; if it can go on a board, show "Join leaderboard" in el.
+                                          With auto: true the join form offers "post my scores automatically"; once the
+                                          player ticks it, later rounds of that game go on the board without asking.
    window.WS.openBoards(game, board)      show the leaderboard in a pop-up */
 (() => {
   if (window.WS) return;
@@ -81,6 +83,8 @@
 .wsl-link{background:none;border:0;padding:4px;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .wsl-err{color:#c81e3a;background:#fff;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700;margin:0}
 .wsl-done{font-weight:700}
+.wsl-auto{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.wsl-auto input{width:20px;height:20px;min-height:0;flex:none;accent-color:#1840C8}
 .wsl-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(13,36,112,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
 @media(min-width:600px){.wsl-ov{align-items:center}}
 .wsl-pan{width:100%;max-width:480px;max-height:88vh;display:flex;flex-direction:column;background:#FFD21F;color:#0D2470;border:3px solid #0D2470;border-radius:24px;box-shadow:8px 8px 0 #0D2470;font:16px/1.4 'Bricolage Grotesque',system-ui,sans-serif;text-align:left;overflow:hidden}
@@ -140,6 +144,11 @@
     return p;
   }
 
+  // ---------- auto-posting (per game, only after the player opts in) ----------
+  const autoGames = () => { const a = store.get('waggysoft-auto'); return Array.isArray(a) ? a : []; };
+  const isAuto = (game) => autoGames().includes(game);
+  const setAuto = (game, on) => store.set('waggysoft-auto', on ? [...new Set([...autoGames(), game])] : autoGames().filter((g) => g !== game));
+
   // ---------- "Join leaderboard" ----------
   function post(el, o) {
     ensureCss();
@@ -152,13 +161,32 @@
       const label = GAMES[o.game].label(o.board);
       const save = (patch) => { Object.assign(rec, patch); if (k) store.set(k, rec); };
       const doneView = () => {
+        const auto = o.auto && isAuto(o.game);
         box.innerHTML = `<p class="wsl-done">${esc(rec.joined.name)} is on the ${esc(label)} board${rec.joined.rank ? ` at #${rec.joined.rank}` : ''}${rec.joined.notBest ? ' (your best score stays up)' : ''}.</p>
-          <button type="button" class="wsl-link">View leaderboard</button>`;
-        box.querySelector('button').onclick = () => openBoards(o.game, o.board);
+          <button type="button" class="wsl-link wsl-view">View leaderboard</button>
+          ${auto ? `<p class="wsl-small">Your scores post automatically. <button type="button" class="wsl-link wsl-stop">Stop</button></p>` : ''}`;
+        box.querySelector('.wsl-view').onclick = () => openBoards(o.game, o.board);
+        const stop = box.querySelector('.wsl-stop');
+        if (stop) stop.onclick = () => { setAuto(o.game, false); doneView(); };
       };
-      const idle = () => {
+      const join = async (name) => {
+        const r = await api('/join', { token: rec.token, name });
+        store.set('waggysoft-name', r.name);
+        save({ joined: { name: r.name, rank: r.rank, notBest: r.notBest } });
+        doneView();
+      };
+      const idle = (tryAuto) => {
         if (rec.joined) return doneView();
         if (Date.now() - rec.at > 23 * 3600e3) { box.remove(); return; }
+        const name = store.get('waggysoft-name');
+        if (tryAuto && o.auto && isAuto(o.game) && name) {
+          box.innerHTML = `<p class="wsl-small">Posting to the ${esc(label)} board as ${esc(name)}…</p>`;
+          join(name).catch((x) => {
+            if (/Already/.test(x.message)) { save({ joined: rec.joined || { name } }); return doneView(); }
+            idle(false);
+          });
+          return;
+        }
         box.innerHTML = `<button type="button" class="wsl-jbtn ${o.btnClass ? esc(o.btnClass) : 'wsl-def'}">Join leaderboard</button>`;
         box.querySelector('button').onclick = form;
       };
@@ -168,30 +196,30 @@
           <label for="wsl-name">Your name for the ${esc(label)} board</label>
           <div class="wsl-row"><input id="wsl-name" maxlength="8" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send" placeholder="8 letters max" value="${esc(last)}">
           <button type="submit" class="wsl-sub">Post</button></div>
+          ${o.auto ? `<label class="wsl-auto"><input type="checkbox" class="wsl-autobox" ${isAuto(o.game) || !store.get('waggysoft-auto-asked:' + o.game) ? 'checked' : ''}> Post my scores automatically from now on</label>` : ''}
           ${rec.summary ? `<p class="wsl-small">Posts: ${esc(rec.summary)}</p>` : ''}
           <p class="wsl-err" hidden></p>
           <button type="button" class="wsl-link wsl-cancel">Not now</button></form>`;
         const f = box.querySelector('form'), inp = f.querySelector('input'), err = f.querySelector('.wsl-err');
         inp.focus({ preventScroll: true });
-        f.querySelector('.wsl-cancel').onclick = idle;
+        f.querySelector('.wsl-cancel').onclick = () => idle(false);
         f.onsubmit = async (e) => {
           e.preventDefault();
           const name = inp.value.replace(/\s+/g, ' ').trim();
           if (!name) { err.textContent = 'Type a name first.'; err.hidden = false; return; }
           const btn = f.querySelector('.wsl-sub');
           btn.disabled = true; err.hidden = true;
+          const ab = f.querySelector('.wsl-autobox');
           try {
-            const r = await api('/join', { token: rec.token, name });
-            store.set('waggysoft-name', r.name);
-            save({ joined: { name: r.name, rank: r.rank, notBest: r.notBest } });
-            doneView();
+            await join(name);
+            if (ab) { store.set('waggysoft-auto-asked:' + o.game, true); setAuto(o.game, ab.checked); doneView(); }
           } catch (x) {
             err.textContent = x.message; err.hidden = false; btn.disabled = false;
             if (/Already|Too late|can’t be posted/.test(x.message)) { save({ joined: rec.joined || null }); }
           }
         };
       };
-      idle();
+      idle(true);
     });
     return box;
   }
