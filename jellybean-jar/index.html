@@ -1221,7 +1221,7 @@ function grade(p,max){const f=p/max;return f>=.9?'🍬':f>=.55?'🟩':f>=.3?'�
 function renderEnd(){
   const rs=qs.map((_,i)=>({...R(i),...D(i)}));
   const tot=rs.reduce((s,r)=>s+r.pts,0);
-  const share=`Jellybean Jar ${PRAC?'practice ('+PKIND[PRAC.kind].label+' jar)':'#'+jarNo}\n${rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join('')}\n${tot} / ${MAXPTS} beans\n${rankOf(tot).name}`;
+  const share=`Jellybean Jar ${PRAC?'practice ('+PKIND[PRAC.kind].label+' jar)':'#'+jarNo}\n${rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join('')}\n${tot} / ${MAXPTS} beans\n${rankOf(tot).name}\nhttps://waggysoft.net/jellybean-jar/`;
   $('card').innerHTML=steps()+`<span class="tier t-hard">Today’s jar</span><div class="big" style="margin-top:10px">${fmt(tot)}</div><p style="margin:4px 0 0;color:var(--soft);font-weight:700">beans out of ${fmt(MAXPTS)}</p>
   <div class="rank"${rankOf(tot)===RANKS[RANKS.length-1]?' data-burst':''}><small>Your rank</small><b>${esc(rankOf(tot).name)}</b></div>
   <ol class="ladder">${RANKS.slice().reverse().map(x=>`<li class="${x===rankOf(tot)?'me':''}" style="animation-delay:${(.3+RANKS.indexOf(x)*-.06+.24).toFixed(2)}s"><span>${esc(x.name)}</span><span>${fmt(x.min)}+</span></li>`).join('')}</ol>
