@@ -1227,7 +1227,7 @@ function renderEnd(){
   <ol class="ladder">${RANKS.slice().reverse().map(x=>`<li class="${x===rankOf(tot)?'me':''}" style="animation-delay:${(.3+RANKS.indexOf(x)*-.06+.24).toFixed(2)}s"><span>${esc(x.name)}</span><span>${fmt(x.min)}+</span></li>`).join('')}</ol>
   <table><thead><tr><th>Question</th><th class="n">Guess / answer</th><th class="n">Beans</th></tr></thead><tbody>
   ${rs.map(r=>`<tr><td>${esc(r.q.q)}</td><td class="n">${r.g===null?'Time’s up':fmtQ(r.q,r.g)}<br><span style="color:var(--soft)">${ansText(r.q)}</span></td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>
-  <div class="actions"><button id="copy" type="button">Copy result</button>${PRAC?'<button id="pagain" type="button" class="ghost">New practice jar</button><button id="pexit" type="button" class="ghost">Back to today\u2019s jar</button>':''}</div>
+  <div class="actions" style="justify-content:center"><button id="copy" type="button">Copy result</button>${PRAC?'<button id="pagain" type="button" class="ghost">New practice jar</button><button id="pexit" type="button" class="ghost">Back to today\u2019s jar</button>':''}</div>
   <div id="lbslot"></div><p class="hint" id="cd"></p>`;
   if(window.WS&&!JARMODE){const real=!PRAC&&!TESTDAY;WS.post($('lbslot'),{game:'jellybean-jar',mode:PRAC?'practice':TESTDAY?'test':'daily',board:real?'daily-'+jarNo:null,key:'jbj-'+KEY,score:tot,
     stats:{rank:rankOf(tot).name,grades:rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join(''),exact:rs.filter(r=>r.exact).length,answered:rs.length},

@@ -162,6 +162,15 @@
       const save = (patch) => { Object.assign(rec, patch); if (k) store.set(k, rec); };
       const doneView = () => {
         const auto = o.auto && isAuto(o.game);
+        if (o.auto) { // opted in: the join button becomes "See leaderboard"
+          const j = rec.joined;
+          box.innerHTML = `<button type="button" class="wsl-jbtn wsl-view ${o.btnClass ? esc(o.btnClass) : 'wsl-def'}">See leaderboard</button>
+            <p class="wsl-small" style="margin-top:8px">Posted as ${esc(j.name)}${j.rank ? ` · #${j.rank} on ${esc(label)}` : ''}${j.notBest ? ' (your best stays up)' : ''}${auto ? ' · <a href="#" role="button" class="wsl-stop" style="color:inherit;font-weight:700;white-space:nowrap">Stop auto-posting</a>' : ''}</p>`;
+          box.querySelector('.wsl-view').onclick = () => openBoards(o.game, o.board);
+          const st = box.querySelector('.wsl-stop');
+          if (st) st.onclick = (e) => { e.preventDefault(); setAuto(o.game, false); doneView(); };
+          return;
+        }
         box.innerHTML = `<p class="wsl-done">${esc(rec.joined.name)} is on the ${esc(label)} board${rec.joined.rank ? ` at #${rec.joined.rank}` : ''}${rec.joined.notBest ? ' (your best score stays up)' : ''}.</p>
           <button type="button" class="wsl-link wsl-view">View leaderboard</button>
           ${auto ? `<p class="wsl-small">Your scores post automatically. <button type="button" class="wsl-link wsl-stop">Stop</button></p>` : ''}`;
