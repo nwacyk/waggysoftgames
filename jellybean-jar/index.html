@@ -792,6 +792,8 @@ let mode='daily';try{if(localStorage.getItem('jellybean-jar-mode')==='endless')m
 let E={tier:null,order:[],k:0,pts:0,streak:0,bestStreak:0,n:0,cur:null,over:false,best:{}};
 try{const s=JSON.parse(localStorage.getItem(EKEY));if(s&&typeof s==='object'&&s.best)E={...E,...s}}catch(e){}
 const saveE=()=>{try{localStorage.setItem(EKEY,JSON.stringify(E))}catch(e){}};
+// New scoring (Dec 11, 2026): Endless best scores and any run in progress were on the old scale, so start fresh once
+if(SCORE_V2)try{if(localStorage.getItem('jellybean-jar-v2')!=='1'){E={tier:null,order:[],k:0,pts:0,streak:0,bestStreak:0,n:0,cur:null,over:false,best:{}};localStorage.removeItem(EKEY);localStorage.setItem('jellybean-jar-v2','1')}}catch(e){}
 const seed=()=>Math.floor(Math.random()*1e9);
 function eNext(){const t=E.tier,b=BANK[t],today=new Set(qs.map(x=>x.q));E.seen=E.seen||{};let seen=new Set(E.seen[t]||[]);
   let pool=b.map((q,i)=>i).filter(i=>!b[i].x&&!seen.has(b[i].q)&&!today.has(b[i].q));

@@ -21,6 +21,9 @@ const GAMES = {
       return score >= 0 && score <= 1e7;
     },
     stats: { rank: 's', grades: 's', exact: 'n', answered: 'n', streak: 'n' },
+    // New scoring from Dec 11, 2026 (midnight US Eastern): Endless boards only count runs posted after it.
+    // Older runs stay in the database but no longer show or rank.
+    resetAt: (board) => (board.startsWith('endless-') ? Date.UTC(2026, 11, 11, 5) : 0),
   },
   nucleus: {
     dir: 'DESC',
@@ -156,6 +159,7 @@ const SINCE = { all: 0, week: 7 * DAY, today: DAY };
 
 async function ranked(db, game, board, since, limit) {
   const dir = GAMES[game].dir;
+  since = Math.max(since, GAMES[game].resetAt ? GAMES[game].resetAt(board) : 0);
   const { results } = await db.prepare(
     `SELECT id, pid, name, score, stats, joined_at FROM (
        SELECT id, pid, name, score, stats, joined_at,
