@@ -692,6 +692,12 @@ const day=(PRAC&&PRAC.day)||TESTDAY||Math.round((today-EPOCH)/864e5)+1;
 const used={easy:0,medium:0,hard:0};
 // Daily picks walk through each tier in a shuffled order; each full pass gets a new shuffle, so a question
 // only comes back after every other question in its tier has been used.
+// Dec 11, 2026 tier swap: Jupiter's distance and the Eiffel Tower's weight move easy -> medium, and the QR code year
+// and the Boeing 737's length move medium -> easy. The originals stop being drawn from Dec 12 and the moved copies
+// join small late pools, so days already played and the rest of the rotation are untouched.
+const MOVED_FROM=12,MOVES={'How far is Jupiter from the Sun, on average?':['easy','medium'],'How much does the Eiffel Tower weigh?':['easy','medium'],
+  'In what year was the QR code invented?':['medium','easy'],'How long is a Boeing 737-800?':['medium','easy']};
+for(const[text,[from,to]]of Object.entries(MOVES)){const o=BANK[from].find(q=>q.q===text&&!q.nw);o.mv=1;BANK[to].push({...o,mv:undefined,nw:2})}
 const OLDB={};for(const t in BANK)OLDB[t]=BANK[t].filter(q=>!q.nw); // the bank as it was before the Dec 2026 additions
 const rawOrder=(t,pass)=>shuffle(OLDB[t],t.length*7919+31+pass*104729);
 // questions used near the end of one pass are pushed to the back of the next, so the gap is never short
@@ -715,7 +721,8 @@ const REROLLS={5:2}; // Dec 5, 2026 was rerolled twice
 const TYPES_FROM=4; // days before this (Dec 1-3, 2026) keep the lineup they were played with; Dec 4 was rerolled
 // From TYPES_FROM on, every jar has exactly one year question (in an easy or a medium slot, in proportion to how many
 // each tier has), and year / non-year questions rotate as separate pools so neither runs out faster than the other.
-const SUB={};for(const t of['easy','medium','hard']){for(const y of[1,0])SUB[t+(y?'Y':'N')]=BANK[t].filter(q=>!q.nw&&!!q.y===!!y);SUB[t+'W']=BANK[t].filter(q=>q.nw)}
+const SUB={};for(const t of['easy','medium','hard']){for(const y of[1,0])SUB[t+(y?'Y':'N')]=BANK[t].filter(q=>!q.nw&&!!q.y===!!y);SUB[t+'W']=BANK[t].filter(q=>q.nw===1);SUB[t+'W2']=BANK[t].filter(q=>q.nw===2&&!q.y);SUB[t+'WY2']=BANK[t].filter(q=>q.nw===2&&q.y)}
+const late=(mix,id,k,from,small,big)=>{if(k<from||!small)return false;const r=small/(small+big),c=mix[id]=(mix[id]||0)+1;return Math.floor(c*r)>Math.floor((c-1)*r)};
 const NEW_FROM=10; // from Dec 10, 2026 the new questions are mixed in, in proportion to each tier's pool
 const sOrd={};
 function subOrder(key,pass){const arr=SUB[key],memo=sOrd[key]||(sOrd[key]=[]),seed=[...key].reduce((h,c)=>h*31+c.charCodeAt(0),7)%100003;
@@ -727,18 +734,23 @@ const subPick=(key,pos)=>{const L=SUB[key].length;return SUB[key][subOrder(key,M
 const YE=SUB.easyY.length,YM=SUB.mediumY.length;
 const yearTier=k=>Math.floor(k*YE/(YE+YM))>Math.floor((k-1)*YE/(YE+YM))?'easy':'medium';
 function oldSet(d){const used={easy:0,medium:0,hard:0};return LINEUP.map(t=>{const per=LINEUP.filter(x=>x===t).length;return{...dailyPick(t,(d-1)*per+used[t]++),tier:t}})}
-function dailySet(d){
+const LINEUP_FIX={11:[['In what year was the QR code invented?','easy'],['How long is a Boeing 737-800?','easy'],['How far is Jupiter from the Sun, on average?','medium'],['How much does the Eiffel Tower weigh?','medium']]};
+function dailySet(d){const out=dailySet0(d),fix=LINEUP_FIX[d];if(!fix)return out;
+  const byQ=t=>{for(const k in BANK){const q=BANK[k].find(x=>x.q===t);if(q)return q}};
+  return[...fix.map(([t,tier])=>({...byQ(t),mv:undefined,nw:undefined,tier})),...out.slice(fix.length)]}
+function dailySet0(d){
   if(d<TYPES_FROM)return oldSet(d);
   const early=new Set();for(let k=1;k<=4;k++)for(const q of oldSet(k))early.add(q.q); // seen Dec 1-4 (incl. Dec 4 before its reroll): wait for the next pass
   const ptr={},defer={},mix={};let out=[];
-  const next=key=>{for(;;){const pos=ptr[key]++,q=subPick(key,pos);if(!q.x&&(pos>=SUB[key].length||!early.has(q.q)))return q}};
+  let kNow=0;const next=key=>{for(;;){const pos=ptr[key]++,q=subPick(key,pos);if(!q.x&&!(q.mv&&kNow>=MOVED_FROM)&&(pos>=SUB[key].length||!early.has(q.q)))return q}};
   for(let k=TYPES_FROM;k<=d;k++)for(let rr=0;rr<=(REROLLS[k]||0);rr++){ // a rerolled day draws a fresh lineup; the one it replaced is used up
-    const types=new Set(['year']),yt=yearTier(k);let yearDone=false;out=[];
+    kNow=k;const types=new Set(['year']),yt=yearTier(k);let yearDone=false;out=[];
     for(const t of LINEUP){
       let pick;
-      if(t===yt&&!yearDone){yearDone=true;const key=t+'Y';ptr[key]=ptr[key]||0;pick=next(key)}
+      if(t===yt&&!yearDone){yearDone=true;const key=late(mix,t+'Y2',k,MOVED_FROM,SUB[t+'WY2'].length,SUB[t+'Y'].length)?t+'WY2':t+'Y';ptr[key]=ptr[key]||0;pick=next(key)}
       else{let key=t+'N';
         if(k>=NEW_FROM&&SUB[t+'W'].length){const r=SUB[t+'W'].length/(SUB[t+'W'].length+SUB[t+'N'].length),c=mix[t]=(mix[t]||0)+1;if(Math.floor(c*r)>Math.floor((c-1)*r))key=t+'W'}
+        if(key===t+'N'&&late(mix,t+'N2',k,MOVED_FROM,SUB[t+'W2'].length,SUB[t+'N'].length))key=t+'W2';
         ptr[key]=ptr[key]||0;defer[key]=defer[key]||[];
         const ok=q=>{const ty=qType(q);return ty===null||!types.has(ty)};
         const di=defer[key].findIndex(ok);if(di>=0)pick=defer[key].splice(di,1)[0];
@@ -754,7 +766,7 @@ const secsFor=i=>qs[i]&&qs[i].special?BEANQ_SECONDS:SECONDS;
 try{const RESET_ID='2026-12-05b';if(localStorage.getItem('jellybean-jar-reset')!==RESET_ID){
   for(const k of Object.keys(localStorage))if(/^jellybean-jar-(v2-|practice-|test-|endless$)/.test(k))localStorage.removeItem(k);
   localStorage.setItem('jellybean-jar-reset',RESET_ID)}}catch(e){}
-const KEY=PRAC&&PRAC.day?'jellybean-jar-practice-'+PRAC.day:TESTDAY?'jellybean-jar-test-'+TESTDAY:'jellybean-jar-v2-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+(day===4&&!PRAC&&!TESTDAY?'-reroll':''); // Dec 4 was rerolled: start it fresh
+const KEY=PRAC&&PRAC.day?'jellybean-jar-practice-'+PRAC.day:TESTDAY?'jellybean-jar-test-'+TESTDAY:'jellybean-jar-v2-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+(!PRAC&&!TESTDAY?({4:'-reroll',11:'-r'}[day]||''):''); // Dec 4 was rerolled: start it fresh
 let state={i:0,g:[],t:[],u:[],r:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.g)&&Array.isArray(s.t)){state=s;state.u=state.u||[];state.r=state.r||[]}}catch(e){}
 // Units: saved preference, or a guess from the browser language on first visit
@@ -796,8 +808,8 @@ const saveE=()=>{try{localStorage.setItem(EKEY,JSON.stringify(E))}catch(e){}};
 if(SCORE_V2)try{if(localStorage.getItem('jellybean-jar-v2')!=='1'){E={tier:null,order:[],k:0,pts:0,streak:0,bestStreak:0,n:0,cur:null,over:false,best:{}};localStorage.removeItem(EKEY);localStorage.setItem('jellybean-jar-v2','1')}}catch(e){}
 const seed=()=>Math.floor(Math.random()*1e9);
 function eNext(){const t=E.tier,b=BANK[t],today=new Set(qs.map(x=>x.q));E.seen=E.seen||{};let seen=new Set(E.seen[t]||[]);
-  let pool=b.map((q,i)=>i).filter(i=>!b[i].x&&!seen.has(b[i].q)&&!today.has(b[i].q));
-  if(!pool.length){seen=new Set();pool=b.map((q,i)=>i).filter(i=>!b[i].x&&!today.has(b[i].q));if(E.cur&&E.cur.idx!==undefined)pool=pool.filter(i=>i!==E.cur.idx)}
+  let pool=b.map((q,i)=>i).filter(i=>!b[i].x&&!b[i].mv&&!seen.has(b[i].q)&&!today.has(b[i].q));
+  if(!pool.length){seen=new Set();pool=b.map((q,i)=>i).filter(i=>!b[i].x&&!b[i].mv&&!today.has(b[i].q));if(E.cur&&E.cur.idx!==undefined)pool=pool.filter(i=>i!==E.cur.idx)}
   const idx=pool[Math.floor(Math.random()*pool.length)];seen.add(b[idx].q);E.seen[t]=[...seen];return idx}
 function eRaw(){const b=BANK[E.tier];if(!E.cur)E.cur={u:curUnit()};if(E.cur.idx===undefined||!b[E.cur.idx]||b[E.cur.idx].x){E.cur.idx=eNext();saveE()}return{...b[E.cur.idx],tier:E.tier}}
 function eQ(){const q=eRaw();return{...q,...pickU(q,E.cur.u||curUnit())}}

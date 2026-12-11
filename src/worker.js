@@ -23,7 +23,9 @@ const GAMES = {
     stats: { rank: 's', grades: 's', exact: 'n', answered: 'n', streak: 'n' },
     // New scoring from Dec 11, 2026 (midnight US Eastern): Endless boards only count runs posted after it.
     // Older runs stay in the database but no longer show or rank.
-    resetAt: (board) => (board.startsWith('endless-') ? Date.UTC(2026, 11, 11, 5) : 0),
+    // Jar #7 (Dec 11) had its questions re-tiered mid-morning, so its board restarts then too.
+    resetAt: (board) => (board.startsWith('endless-') ? Date.UTC(2026, 11, 11, 5)
+      : board === 'daily-7' ? Date.UTC(2026, 11, 11, 12, 44) : 0),
   },
   nucleus: {
     dir: 'DESC',
