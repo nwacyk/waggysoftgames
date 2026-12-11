@@ -650,11 +650,11 @@ const YEAR_SCALE=40;
 const yearMiss=(g,ref)=>{const d=Math.round(g)-ref;return{lr:Math.abs(d)/YEAR_SCALE,dir:d>0?'late':'early',yd:Math.abs(d),yr:true}};
 // Curve v4 (from Dec 12, 2026; Practice uses it now). Points for a miss, before the tier multiplier, follow straight
 // lines between these points (an exact answer still gets BASE+BONUS = 150):
-//   numbers, by how far off:  3% → 130, 5x → 70, 10x → 25, 50x → 2, beyond → 0
-//   years, by years off:      1 → 130, 50 → 60, 75 → 20, 100+ → 0
+//   numbers, by how far off:  3% → 130, 5x → 55, 10x → 25, 50x → 2, beyond → 0
+//   years, by years off:      1 → 130, 2 → 129, 10 → 102, 50 → 60, 75 → 20, 100+ → 0
 // A miss outside a range answer is scaled so just outside the range scores like its edge (100).
 const CURVE_V4=new Date()>=new Date(2026,11,12),useV4=()=>CURVE_V4||!!PRAC;
-const NUM4=[[0,140],[Math.log(1.03),130],[Math.log(5),70],[Math.log(10),25],[Math.log(50),2]],YEAR4=[[0,140],[1,130],[50,60],[75,20],[100,0]],TOP4=140;
+const NUM4=[[0,140],[Math.log(1.03),130],[Math.log(5),55],[Math.log(10),25],[Math.log(50),2]],YEAR4=[[0,140],[1,130],[2,129],[10,102],[50,60],[75,20],[100,0]],TOP4=140;
 const along=(pts,x)=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const[a,b]=pts[i-1],[c,d]=pts[i];return b+(d-b)*(x-a)/(c-a)}return 0};
 const missPts=m=>m.lr===Infinity?0:useV4()?Math.round(m.yr?along(YEAR4,m.yd||0):along(NUM4,m.lr)):closeness(m.lr);
 const missFrac=m=>m.lr===Infinity?0:useV4()?(m.yr?along(YEAR4,m.yd||0):along(NUM4,m.lr))/TOP4:closeness(m.lr)/BASE; // 0..1, for the meter and wording
@@ -1273,7 +1273,7 @@ const cdTimer=setInterval(countdown,30000);
 // ---------- Rules ----------
 $('rules').innerHTML=LINEUP.map((t,i)=>`<tr><td>${i+1}</td><td>${TIERS[t].label}</td><td class="n">${TIERS[t].mult}×</td><td class="n">${tierMax(t)}</td></tr>`).join('');
 $('curve').textContent=useV4()
-  ?[[1.03,'3% off'],[1.1,'10% off'],[2,'2\u00d7 too high or low'],[5,'5\u00d7'],[10,'10\u00d7'],[50,'50\u00d7']].map(([f,l])=>`${l} = ${missPts({lr:Math.log(f)})}`).join(', ')+'; year answers: 1 year off = 130, 25 = '+missPts({lr:1,yr:true,yd:25})+', 50 = 60, 100 = 0'
+  ?[[1.03,'3% off'],[1.1,'10% off'],[2,'2\u00d7 too high or low'],[5,'5\u00d7'],[10,'10\u00d7'],[50,'50\u00d7']].map(([f,l])=>`${l} = ${missPts({lr:Math.log(f)})}`).join(', ')+'; year answers: 1 year off = 130, 10 = 102, 25 = '+missPts({lr:1,yr:true,yd:25})+', 50 = 60, 100 = 0'
   :[[1,'exact'],[1.05,'5% off'],[1.1,'10% off'],[1.5,'1.5\u00d7 too high or low'],[2,'2\u00d7'],[5,'5\u00d7'],[10,'10\u00d7'],[20,'20\u00d7']].map(([f,l])=>`${l} = ${closeness(Math.log(f))}`).join(', ');
 $('bonus').textContent=BONUS;
 // ---------- Settings ----------
