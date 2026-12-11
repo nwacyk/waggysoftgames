@@ -642,7 +642,13 @@ function parseGuess(s){
 //  - BROAD: logarithmic, every doubling off costs the same, reaching 0 at ZERO_AT times off
 //  - SHARP: a precision reward that only pays when you're really close
 const BROAD=60,SHARP=40,ZERO_AT=20,SHARP_W=0.1;
-const closeness=lr=>lr===Infinity?0:Math.round(BROAD*Math.max(0,1-lr/Math.log(ZERO_AT))+SHARP*Math.exp(-lr/SHARP_W));
+// Curve v3 (Dec 12, 2026; in Practice right away): near misses and middling guesses earn more. A big share falls off
+// gently (a curved drop to 0 at 20x off) and a small precision bonus still rewards being within ~3%.
+// e.g. 3% off 90 (was 89), 5% 87 (84), 10% 84 (74), 2x 74 (46), 5x 56 (28), 9.9x 38 (14); years: 5 off 83 (69), 25 off 75 (48)
+const CURVE_V3=new Date()>=new Date(2026,11,12),BROAD3=85,SHARP3=15,SHARP3_W=0.03,BEND3=0.55;
+const closeness=lr=>lr===Infinity?0:(CURVE_V3||PRAC)
+  ?Math.round(BROAD3*Math.pow(Math.max(0,1-lr/Math.log(ZERO_AT)),BEND3)+SHARP3*Math.exp(-lr/SHARP3_W))
+  :Math.round(BROAD*Math.max(0,1-lr/Math.log(ZERO_AT))+SHARP*Math.exp(-lr/SHARP_W));
 const ratioMiss=(g,ref)=>{const f=g/ref;return f>0&&isFinite(f)?{lr:Math.abs(Math.log(f)),dir:f>=1?'high':'low',f}:{lr:Infinity,dir:'sign',f}};
 // Year answers (q.y) are scored on years off: YEAR_SCALE years off counts like being e-times (~2.7x) off.
 // 5 years off ~ 69 beans, 20 years ~ 50, 100 years ~ 10 (before multipliers).
