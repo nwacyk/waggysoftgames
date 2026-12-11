@@ -496,7 +496,11 @@ html.fine body.asking .wrap{padding-bottom:40px}
 <script>
 {
 // ---------- Config ----------
-const TIERS={easy:{label:'Easy',mult:1},medium:{label:'Medium',mult:2},hard:{label:'Hard',mult:3}};
+// Scoring v2 from Dec 11, 2026: multipliers 1 / 1.5 / 2 (max 1,060 instead of 1,360). Ranks and the beans per point
+// scale with the new max, so the same share of the max fills the jar the same and earns the same rank.
+const SCORE_V2=new Date()>=new Date(2026,11,11);
+const TIERS=SCORE_V2?{easy:{label:'Easy',mult:1},medium:{label:'Medium',mult:1.5},hard:{label:'Hard',mult:2}}
+  :{easy:{label:'Easy',mult:1},medium:{label:'Medium',mult:2},hard:{label:'Hard',mult:3}};
 const BONUS_TIER={label:'Bonus',mult:1}; // the final "how many beans are in your jar?" question
 const BASE=100;        // beans for a perfect guess before the multiplier
 const BONUS=50;        // exact-answer bonus before the multiplier
@@ -659,14 +663,14 @@ function scoreOf(g,q){
     const mid=(q.lo+q.hi)/2,half=(q.hi-q.lo)/2;
     if(g>=q.lo&&g<=q.hi){
       const centre=Math.round(BONUS*(1-Math.abs(g-mid)/half));const base=BASE+centre;
-      return{lr:0,err:0,base,pts:base*M,exact:false,inRange:true,centre};
+      return{lr:0,err:0,base,pts:Math.round(base*M),exact:false,inRange:true,centre};
     }
     const m=(q.y?yearMiss:ratioMiss)(g,g<q.lo?q.lo:q.hi);const base=closeness(m.lr);
-    return{...m,err:m.lr,base,pts:base*M,exact:false,inRange:false};
+    return{...m,err:m.lr,base,pts:Math.round(base*M),exact:false,inRange:false};
   }
   const a=q.a;const exact=Math.abs(g-a)<1e-9;const m=exact?{lr:0,dir:'high',f:1,yr:!!q.y,yd:0}:(q.y?yearMiss:ratioMiss)(g,a);
   let base=closeness(m.lr)+(exact?BONUS:0);if(q.special)base=beanPts(m.lr,exact);
-  return{...m,err:m.lr,base,pts:base*M,exact,inRange:false};
+  return{...m,err:m.lr,base,pts:Math.round(base*M),exact,inRange:false};
 }
 const tierMax=t=>(BASE+BONUS)*TIERS[t].mult;
 const MAXPTS=LINEUP.reduce((s,t)=>s+tierMax(t),0)+BEANQ_MAX;
@@ -1206,7 +1210,8 @@ function renderInner(){
   }
 }
 // Final ranks for the daily jar, by total beans (out of MAXPTS). min = beans needed.
-const RANKS=[{min:0,name:'Beanless Wench'},{min:200,name:'Bean Burrito'},{min:400,name:'Bean Counter'},{min:650,name:'Buttered Popcorn Enjoyer'},{min:1000,name:'All-Knowing Bean'}];
+const RANKS=[{min:0,name:'Beanless Wench'},{min:200,name:'Bean Burrito'},{min:400,name:'Bean Counter'},{min:650,name:'Buttered Popcorn Enjoyer'},{min:1000,name:'All-Knowing Bean'}]
+  .map(r=>({...r,min:Math.round(r.min*MAXPTS/1360)})); // thresholds were set for a 1,360 max; v2 scales them to 1,060
 const rankOf=p=>RANKS.reduce((r,x)=>p>=x.min?x:r,RANKS[0]);
 // One line summing up a guess: "3.2x too high – Not bad", "Dead on!", "In range!"
 function verdict(r,miss,rg){if(miss)return'Time\u2019s up!';if(r.exact)return'Dead on!';
