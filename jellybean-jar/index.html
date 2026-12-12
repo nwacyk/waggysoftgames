@@ -672,7 +672,7 @@ function scoreOf(g,q){
   if(isRange(q)){
     const mid=(q.lo+q.hi)/2,half=(q.hi-q.lo)/2;
     if(g>=q.lo&&g<=q.hi){
-      const centre=Math.round(BONUS*(1-Math.abs(g-mid)/half));const base=BASE+centre;
+      const centre=q.hi-q.lo<0.5?BONUS:Math.round(BONUS*(1-Math.abs(g-mid)/half));const base=BASE+centre; // a very narrow range (under 0.5 wide) pays in full
       return{lr:0,err:0,base,pts:Math.round(base*M),exact:false,inRange:true,centre};
     }
     const m=(q.y?yearMiss:ratioMiss)(g,g<q.lo?q.lo:q.hi);const base=useV4()?Math.round(missPts(m)*BASE/TOP4):closeness(m.lr);
