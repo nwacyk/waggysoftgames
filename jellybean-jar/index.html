@@ -546,7 +546,7 @@ easy:[
 medium:[
  {q:'How many UN member countries have English names ending in "land"?',a:7,u:'countries'},
  {q:'How many separate scoring areas are on a standard dartboard, bulls included?',a:82,u:'areas'},
- {q:'How far is it from the foul line to the head pin on a bowling lane?',metric:{a:18.3,u:'metres',f:'Answer to one decimal place'},imperial:{a:60,u:'feet'},extreme:{a:2160,u:'barleycorns',f:'1 barleycorn = \u2153 inch'}},
+ {q:'How far is it from the foul line to the closest pin on a bowling lane?',metric:{a:18.3,u:'metres',f:'Answer to one decimal place'},imperial:{a:60,u:'feet'},extreme:{a:2160,u:'barleycorns',f:'1 barleycorn = \u2153 inch'}},
  {q:'How many insect species have been scientifically described?',a:1.0,u:'million',f:'In millions, to one decimal'},
  {q:'How many squares are on a Scrabble board?',a:225,u:'squares'},
  {q:'How many letter tiles come in a standard English Scrabble set?',a:100,u:'tiles'},
@@ -629,7 +629,7 @@ for(const t in BANK)for(const q of BANK[t])if(RETIRED.has(q.q))q.x=true;
 // so earlier days keep their lineups, and a SWAPS entry shows a stand-in on the day it was drawn. Endless skips it.
 const DROPPED={'How heavy is a table tennis ball?':14};
 // Per-day stand-ins: [slot, question, tier]. A stand-in is then skipped by the daily rotation from the next day, so it never repeats.
-const SWAPS={13:[[3,'How far is it from the foul line to the head pin on a bowling lane?','medium']]};
+const SWAPS={13:[[3,'How far is it from the foul line to the closest pin on a bowling lane?','medium']]};
 for(const t in BANK)for(const q of BANK[t]){if(DROPPED[q.q]){q.dr=1;q.sf=DROPPED[q.q]}for(const d in SWAPS)for(const[,text]of SWAPS[d])if(q.q===text)q.sf=+d+1}
 
 // ---------- Helpers ----------
