@@ -1255,7 +1255,7 @@ function verdict(r,miss,rg){if(miss)return'Time\u2019s up!';if(r.exact)return'De
 function rating(r,miss){if(miss)return'Time\u2019s up!';if(r.exact)return'Exact!';if(r.inRange)return'In range!';
   const f=closeness(r.lr)/BASE;return f>=.88?'Bullseye!':f>=.7?'So close!':f>=.5?'Nice guess':f>=.3?'Not bad':f>0?'Way off':'Missed it'}
 const dailyHidden=()=>mode==='daily'&&state.i<qs.length;
-function grade(p,max){const f=p/max;return f>=.9?'🍬':f>=.55?'🟩':f>=.3?'🟨':f>0?'🟧':'🟥'}
+function grade(p,max){const f=p/max;return f>=.9?'🫘':f>=.55?'🟩':f>=.3?'🟨':f>0?'🟧':'🟥'}
 function renderEnd(){
   const rs=qs.map((_,i)=>({...R(i),...D(i)}));
   const tot=rs.reduce((s,r)=>s+r.pts,0);
