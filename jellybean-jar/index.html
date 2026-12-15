@@ -627,9 +627,9 @@ const RETIRED=new Set(["How many Burj Khalifas stacked up would reach the top of
 for(const t in BANK)for(const q of BANK[t])if(RETIRED.has(q.q))q.x=true;
 // Removed after it had already been drawn for a day: the daily rotation still draws it up to (not including) that day,
 // so earlier days keep their lineups, and a SWAPS entry shows a stand-in on the day it was drawn. Endless skips it.
-const DROPPED={'How heavy is a table tennis ball?':14};
+const DROPPED={'How heavy is a table tennis ball?':14,'How tall is the Vince Lombardi Trophy?':16};
 // Per-day stand-ins: [slot, question, tier]. A stand-in is then skipped by the daily rotation from the next day, so it never repeats.
-const SWAPS={13:[[3,'How far is it from the foul line to the closest pin on a bowling lane?','medium']]};
+const SWAPS={13:[[3,'How far is it from the foul line to the closest pin on a bowling lane?','medium']],15:[[2,'What is the longest a carry-on bag can be on American, Delta and United flights?','medium']]};
 for(const t in BANK)for(const q of BANK[t]){if(DROPPED[q.q]){q.dr=1;q.sf=DROPPED[q.q]}for(const d in SWAPS)for(const[,text]of SWAPS[d])if(q.q===text)q.sf=+d+1}
 
 // ---------- Helpers ----------
@@ -719,6 +719,8 @@ const used={easy:0,medium:0,hard:0};
 const MOVED_FROM=12,MOVES={'How far is Jupiter from the Sun, on average?':['easy','medium'],'How much does the Eiffel Tower weigh?':['easy','medium'],
   'In what year was the QR code invented?':['medium','easy'],'How long is a Boeing 737-800?':['medium','easy']};
 for(const[text,[from,to]]of Object.entries(MOVES)){const o=BANK[from].find(q=>q.q===text&&!q.nw);o.mv=1;BANK[to].push({...o,mv:undefined,nw:2})}
+// Stand-in questions written for one day (nw:3 keeps them out of the daily rotation's pools; Endless can still draw them).
+BANK.medium.push({q:'What is the longest a carry-on bag can be on American, Delta and United flights?',metric:{u:'cm',a:56,f:'Including wheels and handles'},imperial:{u:'inches',a:22,f:'Including wheels and handles'},nw:3});
 const OLDB={};for(const t in BANK)OLDB[t]=BANK[t].filter(q=>!q.nw); // the bank as it was before the Dec 2026 additions
 const rawOrder=(t,pass)=>shuffle(OLDB[t],t.length*7919+31+pass*104729);
 // questions used near the end of one pass are pushed to the back of the next, so the gap is never short
@@ -789,7 +791,7 @@ const secsFor=i=>qs[i]&&qs[i].special?BEANQ_SECONDS:SECONDS;
 try{const RESET_ID='2026-12-05b';if(localStorage.getItem('jellybean-jar-reset')!==RESET_ID){
   for(const k of Object.keys(localStorage))if(/^jellybean-jar-(v2-|practice-|test-|endless$)/.test(k))localStorage.removeItem(k);
   localStorage.setItem('jellybean-jar-reset',RESET_ID)}}catch(e){}
-const KEY=PRAC&&PRAC.day?'jellybean-jar-practice-'+PRAC.day:TESTDAY?'jellybean-jar-test-'+TESTDAY:'jellybean-jar-v2-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+(!PRAC&&!TESTDAY?({4:'-reroll',11:'-r',13:'-r'}[day]||''):''); // Dec 4 was rerolled: start it fresh
+const KEY=PRAC&&PRAC.day?'jellybean-jar-practice-'+PRAC.day:TESTDAY?'jellybean-jar-test-'+TESTDAY:'jellybean-jar-v2-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+(!PRAC&&!TESTDAY?({4:'-reroll',11:'-r',13:'-r',15:'-r'}[day]||''):''); // Dec 4 was rerolled: start it fresh
 let state={i:0,g:[],t:[],u:[],r:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.g)&&Array.isArray(s.t)){state=s;state.u=state.u||[];state.r=state.r||[]}}catch(e){}
 // Units: saved preference, or a guess from the browser language on first visit
