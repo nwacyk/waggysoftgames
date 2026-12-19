@@ -197,6 +197,24 @@ button{transition:transform .1s,filter .2s}button:active{transform:scale(.95)}bu
 @keyframes nope{20%{translate:-7px}40%{translate:7px}60%{translate:-4px}80%{translate:3px}}
 .pop{animation:pop .5s cubic-bezier(.3,1.7,.5,1) both}
 @keyframes pop{0%{scale:.5;opacity:0}100%{scale:1;opacity:1}}
+/* Exact jar: a big x2 slams onto the screen and the whole jar doubles */
+.x2{position:fixed;left:50%;top:44%;z-index:80;pointer-events:none;font:700 clamp(130px,36vw,220px)/1 var(--fh);color:var(--cherry);-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:0 12px 0 rgba(0,0,0,.22);transform:translate(-50%,-50%) rotate(-10deg);animation:x2slam .5s cubic-bezier(.55,0,.75,.2) both,x2out .45s ease-in 1.55s forwards}
+@keyframes x2slam{0%{opacity:0;transform:translate(-50%,-50%) rotate(-26deg) scale(5)}70%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(.86)}85%{transform:translate(-50%,-50%) rotate(-11deg) scale(1.07)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scale(1)}}
+@keyframes x2out{to{opacity:0;transform:translate(-50%,-160%) rotate(-4deg) scale(.35)}}
+.x2ring{position:fixed;left:50%;top:44%;z-index:79;pointer-events:none;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;border:10px solid var(--cherry);animation:x2ring .6s ease-out forwards}
+@keyframes x2ring{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(7)}}
+.x2flash{position:fixed;inset:0;z-index:78;pointer-events:none;background:#fff;animation:x2flash .35s ease-out forwards}
+@keyframes x2flash{from{opacity:.55}to{opacity:0}}
+.wrap.shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%{transform:translate(-10px,7px) rotate(-.6deg)}25%{transform:translate(9px,-8px) rotate(.5deg)}40%{transform:translate(-7px,-5px)}55%{transform:translate(6px,5px)}70%{transform:translate(-3px,2px)}85%{transform:translate(2px,-1px)}}
+.stamp2{display:inline-block;vertical-align:middle;margin-left:10px;font:700 .55em/1 var(--fh);color:#fff;background:var(--cherry);border-radius:12px;padding:6px 10px 4px;transform:rotate(-10deg);box-shadow:0 4px 0 rgba(0,0,0,.18);animation:stamp .5s cubic-bezier(.3,1.7,.5,1) .35s both}
+@keyframes stamp{0%{opacity:0;transform:rotate(-24deg) scale(3)}100%{opacity:1;transform:rotate(-10deg) scale(1)}}
+.count .x2tag{display:inline-block;margin-left:6px;font-size:15px;color:#fff;background:var(--cherry);border-radius:99px;padding:1px 9px;transform:rotate(-6deg)}
+.rank.secret{background:linear-gradient(135deg,#f5b400,#ff7a1a 55%,#e2304f);box-shadow:0 0 0 3px #ffd75e,0 8px 24px rgba(245,140,0,.35)}
+.ladder .sec{color:var(--ink)}.ladder .sec span:first-child::before{content:'\2605  ';color:#f2a600}
+.ladder .sec.locked{opacity:.55}.ladder .sec.me{color:#d97a00}
+.ladder .split{border-bottom:2px dashed #f2a600;padding:2px 4px 6px;font-size:12px;font-weight:700;color:#d97a00;letter-spacing:.02em}
+@media(prefers-reduced-motion:reduce){.x2,.x2ring,.x2flash,.wrap.shake,.stamp2{animation:none}.x2,.x2ring,.x2flash{display:none}}
 .secs.low{animation:pulse .5s ease-in-out infinite alternate}
 @keyframes pulse{to{scale:1.22}}
 .meter i{transition:width .8s cubic-bezier(.2,.9,.3,1) .15s}
@@ -1064,9 +1082,29 @@ function shownIn(q,askedU,g){const disp={...q,...pickU(q,curUnit())},asked={...q
   if(g!==null&&g!==undefined&&k!==1){const dec=String(dv).includes('.')?1:0;g=Number((g*k).toFixed(dec))}
   return{q:disp,g}}
 function D(i){return qs[i].special?{q:Q(i),g:state.g[i]}:shownIn(qs[i],state.u[i],state.g[i])}
-function totalPts(){return state.g.reduce((s,_,i)=>s+R(i).pts,0)}
+function totalPts(){const s=state.g.reduce((s,_,i)=>s+R(i).pts,0);return state.x2&&jarExact()?s*2:s}
+// An exact bean count on a daily-style game doubles the whole jar. state.x2 = the x2 has been shown (on the final score screen).
+const X2_ON=new Date()>=new Date(2026,11,20); // exact-jar x2 (and no beans from the bean question) from Dec 20, 2026, local time
+function jarExact(){const L=qs.length-1;return X2_ON&&!JARMODE&&mode==='daily'&&L>=0&&!!qs[L].special&&state.g.length>L&&R(L).exact}
+let x2T=0;
+function countNum(el,from,to,ms){const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+function slamX2(){if(state.x2||!jarExact()||mode!=='daily'||state.i<qs.length)return;
+  if(fill.on||document.body.classList.contains('filling')){x2T=setTimeout(slamX2,200);return}
+  const base=totalPts();
+  const done=()=>{state.x2=true;save();renderEnd();
+    if(reduceMotion()){drawJar(false);return}
+    countNum($('bign'),base,totalPts(),900);const rk=document.querySelector('.rank[data-burst]');if(rk)setTimeout(()=>burst(rk),450);
+    setTimeout(fillJar,700)};
+  if(reduceMotion())return done();
+  const el=document.createElement('div');el.className='x2';el.textContent='\u00d72';el.setAttribute('aria-hidden','true');document.body.appendChild(el);
+  setTimeout(()=>{const w=document.querySelector('.wrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');
+    for(const c of['x2ring','x2flash']){const d=document.createElement('div');d.className=c;document.body.appendChild(d);setTimeout(()=>d.remove(),700)}
+    burst(el);setTimeout(()=>burst(el),90);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}},360);
+  setTimeout(done,1250);setTimeout(()=>el.remove(),2100)}
 const jarBeans=()=>Math.max(1,Math.min(slots.length,Math.round(PRAC.u*slots.length)));
-const jarPts=()=>mode==='endless'?(E.tier?E.pts:0):JARMODE?(jarBeans()+.5)*BEAN_VALUE:totalPts();
+const jarPts=()=>mode==='endless'?(E.tier?E.pts:0):JARMODE?(jarBeans()+.5)*BEAN_VALUE:jarQPts();
+function jarQPts(){if(!X2_ON)return totalPts();let s=0;for(let i=0;i<state.g.length;i++)if(!qs[i].special)s+=R(i).pts;return state.x2&&jarExact()?s*2:s} // the bean count question adds no beans
+const countPts=()=>mode==='daily'&&!JARMODE?totalPts():jarPts(); // the number under the jar
 const JAR=J.path;
 // drawJar(true) drops the new beans in (random fall, drift, spin, bounce) and returns how long that takes in ms
 function drawJar(anim=false){
@@ -1086,7 +1124,7 @@ function drawJar(anim=false){
   <path d="${JAR}" fill="url(#gl)" stroke="var(--soft)" stroke-opacity=".55" stroke-width="3"/>
   ${neckSvg()}${lidSvg()}`;
   shown=n;
-  if(!anim){cancelAnimationFrame(cuRaf);counted=pts;paintCount()}
+  if(!anim){cancelAnimationFrame(cuRaf);counted=countPts();paintCount()}
   const ms=Math.round(end*1000);drawBg(anim,Math.max(700,ms));paintMini();
   return ms;
 }
@@ -1107,7 +1145,7 @@ function drawBg(anim,spreadMs){const n=Math.min(bgSlots.length,Math.floor(bgSlot
 let bgT=0;addEventListener('resize',()=>{clearTimeout(bgT);bgT=setTimeout(()=>{if(Math.abs(innerWidth-bgW)>40||Math.abs(innerHeight-bgH)>160){bgLayout();bgShown=0;drawBg(false)}},250)});
 function paintCount(){$('count').hidden=dailyHidden();if(dailyHidden()){$('count').innerHTML='';return}
   const full=Math.floor(jarPts()/BEAN_VALUE)>=slots.length;
-  $('count').innerHTML=`<b>${fmt(counted)}</b> beans <span style="color:var(--soft);font-size:15px">${mode==='endless'?(full?'this run \u00b7 jar full!':'this run'):'of '+fmt(MAXPTS)}</span>`}
+  $('count').innerHTML=`<b>${fmt(counted)}</b> beans <span style="color:var(--soft);font-size:15px">${mode==='endless'?(full?'this run \u00b7 jar full!':'this run'):'of '+fmt(MAXPTS)}</span>${mode==='daily'&&state.x2&&jarExact()?'<span class="x2tag">\u00d72</span>':''}`}
 function countUp(from,to,ms){cancelAnimationFrame(cuRaf);const t0=performance.now();let last=from;
   const step=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);counted=Math.round(from+(to-from)*e);
     if(counted!==last){last=counted;paintCount();const b=$('count').querySelector('b');if(b)b.classList.add('tick')}
@@ -1118,7 +1156,7 @@ const reduceMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion
 const fill={t:[],on:false};
 function later(fn,ms){fill.t.push(setTimeout(fn,ms))}
 function fillJar(){
-  finishFill();const target=jarPts(),gain=target-counted;
+  finishFill();const target=countPts(),gain=target-counted;
   if(reduceMotion()){drawJar(false);return}
   fill.on=true;
   later(()=>{zoomIn();
@@ -1174,12 +1212,12 @@ $('dim').addEventListener('click',finishFill);
 let tmr=null;
 function steps(){if(JARMODE)return '';return '<div class="steps">'+qs.map((_,i)=>`<i class="${i<state.g.length?'done':i===state.i?'now':''}"></i>`).join('')+'</div>'}
 function head(q){const T=TIERS[q.tier]||BONUS_TIER;if(JARMODE)return `<span class="tier t-bonus">Jar practice · Jar ${(PRAC.st&&PRAC.st.n||0)+1}</span>`;return `<span class="tier t-${q.tier}">${q.special?'Final question':'Question '+(state.i+1)+' of '+qs.length} · ${T.label} · ${T.mult}×</span>`}
-function lockIn(v){clearInterval(tmr);if(state.g.length>state.i)return;record(v);render();if(!JARMODE)fillJar();paintUnits()}
+function lockIn(v){clearInterval(tmr);if(state.g.length>state.i)return;record(v);render();if(!JARMODE&&!(X2_ON&&qs[state.i].special))fillJar();paintUnits()} // the bean count question adds no beans to the jar
 function render(){renderInner();postFx()}
 let lastKey='';
 function screenKey(){if(mode==='endless')return `e|${E.tier}|${E.over}|${E.k}|${!!(E.cur&&E.cur.g!==undefined)}`;
   if(state.i>=qs.length)return 'd|end';const a=state.g.length>state.i;return `d|${state.i}|${a?'a':state.t[state.i]?'q':'r'}`}
-function postFx(){const k=screenKey(),fresh=k!==lastKey;lastKey=k;const card=$('card');if(!fill.on)paintCount();
+function postFx(){const k=screenKey(),fresh=k!==lastKey;lastKey=k;if(k==='d|end'&&jarExact()&&!state.x2){clearTimeout(x2T);x2T=setTimeout(slamX2,1100)}const card=$('card');if(!fill.on)paintCount();
   $('jartitle').hidden=!(mode==='daily'&&state.i===0&&!state.t[0]);$('jartitle').textContent=PRAC?'Practice jar:':'Today\u2019s Jar:';
   document.body.classList.toggle('psetup',!!(PRAC&&PRAC.setup));
   const last=qs.length-1,big=(PRAC&&PRAC.setup)?false:mode==='endless'?(!E.tier||E.over):(state.i>=qs.length||(state.i===0&&!state.t[0]&&!state.g.length)||(state.i===last&&!state.t[last]&&state.g.length<=last)||(JARMODE&&state.g.length>0));
@@ -1217,7 +1255,7 @@ function renderInner(){
   }
   if(!answered){
     const S=secsFor(state.i),left=S*1000-(Date.now()-state.t[state.i]);
-    if(left<=0){record(null);fillJar();return render()}
+    if(left<=0){record(null);if(JARMODE||!X2_ON||!q.special)fillJar();return render()}
     $('card').innerHTML=steps()+`<div class="top">${head(q)}<span class="secs" id="secs">${Math.ceil(left/1000)}</span></div>
     <div class="timer" id="bar"><i id="fill"></i></div>${q.special?`<div class="peek">${peekSvg()}</div>`:''}<h2>${esc(q.q)}</h2>${q.f?`<div class="fmt">${esc(q.f)}</div>`:''}
     <form id="f" autocomplete="off"><div class="inp"><input id="g" inputmode="decimal" placeholder="Your guess" aria-label="Your guess">${q.u?(qs[state.i].metric&&qs[state.i].imperial&&!extreme?`<button type="button" class="unitbtn" data-flip aria-label="Switch to ${units==='metric'?'imperial':'metric'} units">${esc(q.u)} <span aria-hidden="true">⇄</span></button>`:`<span>${esc(q.u)}</span>`):''}</div>
@@ -1244,7 +1282,7 @@ function renderInner(){
     <div class="meter" aria-hidden="true"><i data-w="${pct.toFixed(1)}%"></i></div>
     ${JARMODE?`<p class="jscore"><b>${r.pts}</b> / ${BEANQ_MAX} points</p>`:''}
     <button id="next" type="button">${JARMODE?'Next jar':state.i===qs.length-1?'See my jar':'Next question'}</button>${JARMODE?'<div class="actions" style="margin-top:10px"><button type="button" class="ghost" id="pexit">Back to today\u2019s jar</button></div>':''}</div>`;
-    $('next').onclick=JARMODE?()=>{const st={...(PRAC.st||{n:0,pts:0,ex:0})};st.n++;st.pts+=r.pts;if(r.exact)st.ex++;try{localStorage.removeItem(KEY)}catch(e){}newJar(st)}:()=>{state.i++;save();render()};
+    $('next').onclick=JARMODE?()=>{const st={...(PRAC.st||{n:0,pts:0,ex:0})};st.n++;st.pts+=r.pts;if(r.exact)st.ex++;try{localStorage.removeItem(KEY)}catch(e){}newJar(st)}:()=>{state.i++;save();if(state.i>=qs.length){finishFill();drawJar(false)}render()};
     if(JARMODE)$('pexit').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}setPrac(null)};
     $('next').focus({preventScroll:true});
   }
@@ -1254,6 +1292,9 @@ const RANKS=SCORE_V2 // v2 (from Dec 11, 2026, max 1,060) has its own thresholds
   ?[{min:0,name:'Beanless Wench'},{min:200,name:'Bean Burrito'},{min:425,name:'Bean Counter'},{min:650,name:'Buttered Popcorn Enjoyer'},{min:850,name:'All-Knowing Bean'}]
   :[{min:0,name:'Beanless Wench'},{min:200,name:'Bean Burrito'},{min:400,name:'Bean Counter'},{min:650,name:'Buttered Popcorn Enjoyer'},{min:1000,name:'All-Knowing Bean'}];
 const rankOf=p=>RANKS.reduce((r,x)=>p>=x.min?x:r,RANKS[0]);
+// Exact-jar ranks: only shown when the bean count was exact (which doubles the whole score). Above the normal max.
+const XRANKS=[{min:1061,name:'Jellier of Beans'},{min:1325,name:'Beanchanical Jellineer'},{min:1590,name:'Beandalf the Jelly'},{min:1855,name:'Steve'}];
+const xRankOf=p=>XRANKS.reduce((r,x)=>p>=x.min?x:r,null);
 // One line summing up a guess: "3.2x too high – Not bad", "Dead on!", "In range!"
 function verdict(r,miss,rg){if(miss)return'Time\u2019s up!';if(r.exact)return'Dead on!';
   if(r.inRange)return r.centre>=40?'In range \u2013 right in the middle!':'In range!';
@@ -1266,18 +1307,19 @@ const dailyHidden=()=>mode==='daily'&&state.i<qs.length;
 function grade(p,max){const f=p/max;return f>=.9?'🫘':f>=.55?'🟩':f>=.3?'🟨':f>0?'🟧':'🟥'}
 function renderEnd(){
   const rs=qs.map((_,i)=>({...R(i),...D(i)}));
-  const tot=rs.reduce((s,r)=>s+r.pts,0);
-  const share=`Jellybean Jar ${PRAC?'practice ('+PKIND[PRAC.kind].label+' jar)':'#'+jarNo}\n${rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join('')}\n${tot} / ${MAXPTS} beans\n${rankOf(tot).name}\nhttps://waggysoft.net/jellybean-jar/`;
-  $('card').innerHTML=steps()+`<span class="tier t-hard">Today’s jar</span><div class="big" style="margin-top:10px">${fmt(tot)}</div><p style="margin:4px 0 0;color:var(--soft);font-weight:700">beans out of ${fmt(MAXPTS)}</p>
-  <div class="rank"${rankOf(tot)===RANKS[RANKS.length-1]?' data-burst':''}><small>Your rank</small><b>${esc(rankOf(tot).name)}</b></div>
-  <ol class="ladder">${RANKS.slice().reverse().map(x=>`<li class="${x===rankOf(tot)?'me':''}" style="animation-delay:${(.3+RANKS.indexOf(x)*-.06+.24).toFixed(2)}s"><span>${esc(x.name)}</span><span>${fmt(x.min)}+</span></li>`).join('')}</ol>
+  const x2=jarExact(),pend=x2&&!state.x2,base=rs.reduce((s,r)=>s+r.pts,0),tot=x2?base*2:base,xr=x2?xRankOf(tot):null,rk=xr||rankOf(tot);
+  const show=pend?base:tot,rkShow=pend?rankOf(base):rk,xs=x2&&!pend; // until the x2 lands, the screen shows the score before doubling
+  const share=`Jellybean Jar ${PRAC?'practice ('+PKIND[PRAC.kind].label+' jar)':'#'+jarNo}\n${rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join('')}\n${tot} / ${MAXPTS} beans${x2?' (\u00d72 exact jar!)':''}\n${rk.name}\nhttps://waggysoft.net/jellybean-jar/`;
+  $('card').innerHTML=steps()+`<span class="tier t-hard">Today’s jar</span><div class="big" style="margin-top:10px"><span id="bign">${fmt(show)}</span>${xs?'<span class="stamp2" aria-label="doubled">\u00d72</span>':''}</div><p style="margin:4px 0 0;color:var(--soft);font-weight:700">${xs?`beans out of ${fmt(MAXPTS)} \u00b7 ${fmt(base)} doubled for an exact jar!`:'beans out of '+fmt(MAXPTS)}</p>
+  <div class="rank${xs&&xr?' secret':''}"${(xs&&xr)||rkShow===RANKS[RANKS.length-1]?' data-burst':''}><small>${xs&&xr?'Secret exact-jar rank':'Your rank'}</small><b>${esc(rkShow.name)}</b></div>
+  <ol class="ladder">${xs?XRANKS.slice().reverse().map((x,i)=>`<li class="sec ${x===xr?'me':tot>=x.min?'':'locked'}" style="animation-delay:${(.2+i*.06).toFixed(2)}s"><span>${esc(x.name)}</span><span>${fmt(x.min)}+</span></li>`).join('')+'<li class="split"><span>Exact-jar ranks above \u00b7 normal ranks below</span></li>':''}${RANKS.slice().reverse().map(x=>`<li class="${x===rkShow?'me':''}" style="animation-delay:${(.3+RANKS.indexOf(x)*-.06+.24).toFixed(2)}s"><span>${esc(x.name)}</span><span>${fmt(x.min)}+</span></li>`).join('')}</ol>
   <table><thead><tr><th>Question</th><th class="n">Guess / answer</th><th class="n">Beans</th></tr></thead><tbody>
   ${rs.map(r=>`<tr><td>${esc(r.q.q)}</td><td class="n">${r.g===null?'Time’s up':fmtQ(r.q,r.g)}<br><span style="color:var(--soft)">${ansText(r.q)}</span></td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>
   <div class="actions" style="justify-content:center"><button id="copy" type="button">Copy result</button>${PRAC?'<button id="pagain" type="button" class="ghost">New practice jar</button><button id="pexit" type="button" class="ghost">Back to today\u2019s jar</button>':''}</div>
   <div id="lbslot"></div><p class="hint" id="cd"></p>`;
   if(window.WS&&!JARMODE){const real=!PRAC&&!TESTDAY;WS.post($('lbslot'),{game:'jellybean-jar',mode:PRAC?'practice':TESTDAY?'test':'daily',board:real?'daily-'+jarNo:null,key:'jbj-'+KEY,score:tot,
-    stats:{rank:rankOf(tot).name,grades:rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join(''),exact:rs.filter(r=>r.exact).length,answered:rs.length},
-    summary:`${fmt(tot)} beans \u00b7 ${rankOf(tot).name}`,btnClass:'ghost',auto:true})}
+    stats:{rank:rk.name,grades:rs.map(r=>grade(r.pts,r.q.special?BEANQ_MAX:BASE*TIERS[r.q.tier].mult)).join(''),exact:rs.filter(r=>r.exact).length,answered:rs.length},
+    summary:`${fmt(tot)} beans${x2?' (\u00d72)':''} \u00b7 ${rk.name}`,btnClass:'ghost',auto:true})}
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(share);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked here'}setTimeout(()=>{if($('copy'))$('copy').textContent='Copy result'},1800)};
   if(PRAC){$('pagain').onclick=()=>setPrac({setup:true});$('pexit').onclick=()=>setPrac(null)}
   countdown();
