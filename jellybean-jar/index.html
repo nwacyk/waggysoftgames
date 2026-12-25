@@ -433,6 +433,9 @@ button{color:var(--onacc)}
 .dim{background:color-mix(in srgb,var(--bg) 55%,#000 45%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .dim.on{opacity:.94}
 body.filling .wrap{z-index:auto}
+/* the glass tree's cone lid lifts off while beans go in */
+#jar .lidg{transform-box:fill-box;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,.7,.3,1),opacity .35s}
+#jar.lidoff .lidg{transform:translate(14px,-62px) rotate(16deg);opacity:0}
 .mback,.mback:active{box-shadow:none!important;border:0!important;clip-path:none!important;text-transform:none!important;letter-spacing:0!important;padding-left:10px!important;transform:none}
 .mback::before{display:none!important}
 .switch,.switch:active{box-shadow:none!important;border:0!important;clip-path:none!important;padding:0!important;transform:none!important;align-self:center}
@@ -1015,7 +1018,7 @@ const J=(()=>{const r=rng(day*9973+17),pick=a=>a[Math.floor(r()*a.length)];
     if(kind==='hourglass'){P=t=>.42+.58*Math.pow(Math.abs(2*t-1),1.4);neckHalf=bodyW/2*.55;round=false;corner=.07;lt=.56;lb=.94}
     if(kind==='lightbulb'){P=t=>Math.max(circ(t,.36,.36,1),t>.6?.45:0);neckHalf=bodyW/2*.3;shoulder=.04;lt=.18;lb=.56}}
   let deco=null;
-  if(JKIND==='tree'){kind='tree';bodyW=182;bodyH=172;round=false;corner=.035;shoulder=.03;lt=.44;lb=.87;
+  if(JKIND==='tree'){kind='tree';bodyW=162;bodyH=172;round=false;corner=.035;shoulder=.03;lt=.44;lb=.87;
     // a clear glass tree canister: two flared tiers with rounded rims, a small foot, and a cone lid sitting in a collar
     const tiers=[[0,.4,.64,.92,.82,.3],[.4,.9,.82,1,.88,.24],[.9,1,.88,.9,.9,.01]]; // [from, to, top width, rim width, width it tucks to, rim radius]
     P=t=>{for(const[a,b,s0,s1,tip,r]of tiers)if(t<=b){const u=(t-a)/(b-a),lin=s0+(s1-s0)*u;
@@ -1176,7 +1179,7 @@ function drawJar(anim=false){
   <path d="${JAR}" fill="var(--glass)"/>
   <g clip-path="url(#inside)">${beans}</g>${labelOn()?labelSvg():''}
   <path d="${JAR}" fill="url(#gl)" stroke="var(--soft)" stroke-opacity=".55" stroke-width="3"/>
-  ${decoSvg()}${neckSvg()}${lidSvg()}`;
+  ${decoSvg()}<g class="lidg">${neckSvg()}${lidSvg()}</g>`;
   shown=n;
   if(!anim){cancelAnimationFrame(cuRaf);counted=countPts();paintCount()}
   const ms=Math.round(end*1000);drawBg(anim,Math.max(700,ms));paintMini();
@@ -1213,12 +1216,13 @@ function fillJar(){
   finishFill();const target=countPts(),gain=target-counted;
   if(reduceMotion()){drawJar(false);return}
   fill.on=true;
-  later(()=>{zoomIn();
+  const lid=J.deco&&J.deco.type==='tree';
+  later(()=>{zoomIn();if(lid)$('jar').classList.add('lidoff');
     later(()=>{const ms=drawJar(true);badge(gain,dailyHidden()?rating(R(state.i),state.g[state.i]===null):null);countUp(counted,target,Math.max(600,ms*.9));
-      later(()=>{const j=$('jar');j.classList.remove('thud');void j.getBoundingClientRect();j.classList.add('thud');
+      later(()=>{const j=$('jar');j.classList.remove('lidoff');j.classList.remove('thud');void j.getBoundingClientRect();j.classList.add('thud');
         later(zoomOut,380)},Math.max(650,ms+120))},420)},500);
 }
-function finishFill(){if(!fill.on)return;fill.t.forEach(clearTimeout);fill.t=[];drawJar(false);zoomOut()}
+function finishFill(){$('jar').classList.remove('lidoff');if(!fill.on)return;fill.t.forEach(clearTimeout);fill.t=[];drawJar(false);zoomOut()}
 const nojar=()=>document.body.classList.contains('nojar');
 const pageZ=()=>document.documentElement.classList.contains('zm')?parseFloat(document.documentElement.style.getPropertyValue('--z'))||1:1;
 function fromMini(box){const m=$('mini').getBoundingClientRect(),r=box.getBoundingClientRect(),z=pageZ();
