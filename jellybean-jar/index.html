@@ -648,7 +648,9 @@ for(const t in BANK)for(const q of BANK[t])if(RETIRED.has(q.q))q.x=true;
 // so earlier days keep their lineups, and a SWAPS entry shows a stand-in on the day it was drawn. Endless skips it.
 const DROPPED={'How heavy is a table tennis ball?':14,'How tall is the Vince Lombardi Trophy?':16};
 // Per-day stand-ins: [slot, question, tier]. A stand-in is then skipped by the daily rotation from the next day, so it never repeats.
-const SWAPS={13:[[3,'How far is it from the foul line to the closest pin on a bowling lane?','medium']],15:[[2,'What is the longest a carry-on bag can be on American, Delta and United flights?','medium']]};
+const SWAPS={13:[[3,'How far is it from the foul line to the closest pin on a bowling lane?','medium']],15:[[2,'What is the longest a carry-on bag can be on American, Delta and United flights?','medium']],
+  // Christmas Day: a full Christmas lineup
+  25:[[0,'How many gifts are given in total in The Twelve Days of Christmas?','easy'],[1,'In what year was Home Alone released?','easy'],[2,'How many millions of real Christmas trees are sold in the US each year?','medium'],[3,'How many millions of tons of coal does the US burn in an average month?','medium'],[4,'How many years would it take Santa to visit every home on Earth if he spent 60 seconds at each one?','hard']]};
 for(const t in BANK)for(const q of BANK[t]){if(DROPPED[q.q]){q.dr=1;q.sf=DROPPED[q.q]}for(const d in SWAPS)for(const[,text]of SWAPS[d])if(q.q===text)q.sf=+d+1}
 
 // ---------- Helpers ----------
@@ -739,6 +741,10 @@ const MOVED_FROM=12,MOVES={'How far is Jupiter from the Sun, on average?':['easy
   'In what year was the QR code invented?':['medium','easy'],'How long is a Boeing 737-800?':['medium','easy']};
 for(const[text,[from,to]]of Object.entries(MOVES)){const o=BANK[from].find(q=>q.q===text&&!q.nw);o.mv=1;BANK[to].push({...o,mv:undefined,nw:2})}
 // Stand-in questions written for one day (nw:3 keeps them out of the daily rotation's pools; Endless can still draw them).
+BANK.easy.push({q:'How many gifts are given in total in The Twelve Days of Christmas?',a:364,u:'gifts',f:'Every gift from every verse, added up',nw:3});
+BANK.medium.push({q:'How many millions of real Christmas trees are sold in the US each year?',lo:25,hi:30,u:'million trees',nw:3}); // National Christmas Tree Association: 25-30 million a year
+BANK.medium.push({q:'How many millions of tons of coal does the US burn in an average month?',metric:{q:'How many millions of tonnes of coal does the US burn in an average month?',a:34,u:'million tonnes',f:'2025 average'},imperial:{a:38,u:'million tons',f:'2025 average'},nw:3}); // EIA: 450.8 million short tons in 2025
+BANK.hard.push({q:'How many years would it take Santa to visit every home on Earth if he spent 60 seconds at each one?',lo:4000,hi:4600,u:'years',f:'No travel time between stops',nw:3}); // ~2.1-2.4 billion homes at one minute each
 BANK.medium.push({q:'What is the longest a carry-on bag can be on American, Delta and United flights?',metric:{u:'cm',a:56,f:'Including wheels and handles'},imperial:{u:'inches',a:22,f:'Including wheels and handles'},nw:3});
 const OLDB={};for(const t in BANK)OLDB[t]=BANK[t].filter(q=>!q.nw); // the bank as it was before the Dec 2026 additions
 const rawOrder=(t,pass)=>shuffle(OLDB[t],t.length*7919+31+pass*104729);
@@ -777,7 +783,9 @@ const YE=SUB.easyY.length,YM=SUB.mediumY.length;
 const yearTier=k=>Math.floor(k*YE/(YE+YM))>Math.floor((k-1)*YE/(YE+YM))?'easy':'medium';
 function oldSet(d){const used={easy:0,medium:0,hard:0};return LINEUP.map(t=>{const per=LINEUP.filter(x=>x===t).length;return{...dailyPick(t,(d-1)*per+used[t]++),tier:t}})}
 const LINEUP_FIX={11:[['In what year was the QR code invented?','easy'],['How long is a Boeing 737-800?','easy'],['How far is Jupiter from the Sun, on average?','medium'],['How much does the Eiffel Tower weigh?','medium']]};
-function dailySet(d){const out=dailySet1(d),sw=SWAPS[d];if(!sw)return out;
+// Christmas Day 2026 got its own lineup, so the regular rotation picks up one day later from the 26th
+const QSHIFT=d=>d>25?d-1:d;
+function dailySet(d){const out=dailySet1(QSHIFT(d)),sw=SWAPS[d];if(!sw)return out;
   for(const[i,text,tier]of sw){const q=BANK[tier].find(x=>x.q===text);if(q)out[i]={...q,sf:undefined,tier}}return out}
 function dailySet1(d){const out=dailySet0(d),fix=LINEUP_FIX[d];if(!fix)return out;
   const byQ=t=>{for(const k in BANK){const q=BANK[k].find(x=>x.q===t);if(q)return q}};
@@ -810,7 +818,7 @@ const secsFor=i=>qs[i]&&qs[i].special?BEANQ_SECONDS:SECONDS;
 try{const RESET_ID='2026-12-05b';if(localStorage.getItem('jellybean-jar-reset')!==RESET_ID){
   for(const k of Object.keys(localStorage))if(/^jellybean-jar-(v2-|practice-|test-|endless$)/.test(k))localStorage.removeItem(k);
   localStorage.setItem('jellybean-jar-reset',RESET_ID)}}catch(e){}
-const KEY=PRAC&&PRAC.day?'jellybean-jar-practice-'+PRAC.day:TESTDAY?'jellybean-jar-test-'+TESTDAY:'jellybean-jar-v2-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+(!PRAC&&!TESTDAY?({4:'-reroll',11:'-r',13:'-r',15:'-r'}[day]||''):''); // Dec 4 was rerolled: start it fresh
+const KEY=PRAC&&PRAC.day?'jellybean-jar-practice-'+PRAC.day:TESTDAY?'jellybean-jar-test-'+TESTDAY:'jellybean-jar-v2-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+(!PRAC&&!TESTDAY?({4:'-reroll',11:'-r',13:'-r',15:'-r',25:'-x'}[day]||''):''); // Dec 4 was rerolled: start it fresh
 let state={i:0,g:[],t:[],u:[],r:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.g)&&Array.isArray(s.t)){state=s;state.u=state.u||[];state.r=state.r||[]}}catch(e){}
 // Units: saved preference, or a guess from the browser language on first visit
@@ -952,7 +960,15 @@ const FLAV=[
  ['#d5eb9c',['#ffffff'],null,1],                       // margarita
  ['#7a1f3d',['#c94a74'],null,1],                       // pomegranate
  ['#e8f0a0',null,'#ffffff',1],                         // sour apple swirl
- ['#ff6f3c',['#ffd166'],null,1]];                      // chili mango
+ ['#ff6f3c',['#ffd166'],null,1],                       // chili mango
+ // Christmas-only flavours (weight 0: never picked on normal days)
+ ['#d7263d',null,null,0],                              // cherry red
+ ['#b3122e',['#ffffff'],null,0],                       // cranberry, white flecks
+ ['#fbf8f2',null,null,0],                              // marshmallow white
+ ['#fbf8f2',null,'#e2304f',0],                         // peppermint swirl
+ ['#2e9e4f',null,null,0],                              // spearmint green
+ ['#7cc96a',['#ffffff'],null,0],                       // green apple, white flecks
+ ['#1f6e3a',null,'#7cc96a',0]];                        // pine swirl
 // one kidney-shaped bean, about 14.4 × 9.6 units, centred on 0,0
 const BEANP='M-6.9 -1.2C-6.4 -4.3 -3.6 -4.9 -1.4 -3.9C-.4 -3.4 .6 -3.4 1.7 -3.9C4.2 -5 7.3 -3.9 7.2 -.6C7.1 3 4.3 4.8 .2 4.8C-3.9 4.8 -7.4 2.8 -6.9 -1.2Z';
 (()=>{let defs=`<linearGradient id="jbsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>`;
@@ -962,13 +978,17 @@ const BEANP='M-6.9 -1.2C-6.4 -4.3 -3.6 -4.9 -1.4 -3.9C-.4 -3.4 .6 -3.4 1.7 -3.9C
     defs+=`<g id="jb${k}"><path d="${BEANP}" fill="${c}"/>${x}<path d="${BEANP}" fill="url(#jbsh)"/><ellipse cx="-2.3" cy="-2.3" rx="2.5" ry=".95" transform="rotate(-6 -2.3 -2.3)" fill="#fff" opacity=".55"/><path d="${BEANP}" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/></g>`});
   document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>${defs}</defs></svg>`)})();
 const FLAV_W=FLAV.reduce((a,f)=>a+f[3],0);
-const pickFlav=r=>{let x=r()*FLAV_W;for(let k=0;k<FLAV.length;k++){x-=FLAV[k][3];if(x<0)return k}return 0};
+// Christmas Day: only red, white and green beans
+const XMAS_FLAV=day===25?FLAV.map((f,k)=>f[3]===0?k:-1).filter(k=>k>=0):null;
+const pickFlav=r=>{if(XMAS_FLAV)return XMAS_FLAV[Math.floor(r()*XMAS_FLAV.length)];let x=r()*FLAV_W;for(let k=0;k<FLAV.length;k++){x-=FLAV[k][3];if(x<0)return k}return 0};
 // each bean gets a flavour and a tiny bit of size/shape variety
 const beanLook=r=>{const sx=.9+r()*.17;return{f:pickFlav(r),sx:+sx.toFixed(3),sy:+(sx*(.93+r()*.12)).toFixed(3)}};
 // Today's jar: shape, size, lid colour and pattern are all picked from the date, so everyone gets the same jar each day
 const LIDS=['#e2304f','#ff8a1f','#e0b21a','#5aa52e','#1f9e90','#3f6fd6','#e2569f','#8b4fd1','#6b4a3a'];
 // Jar family for the day: 4 in 7 normal, 2 in 7 oddly shaped, 1 in 7 very odd
-const JKIND=(()=>{if(PRAC&&PRAC.day)return PKIND[PRAC.kind].k;const x=rng(day*131+5)();return x<1/7?'weird':x<3/7?'odd':'normal'})();
+// Holiday jar: Christmas Day 2026 is a glass Christmas-tree canister (the gift design is kept for later use)
+const HOLIDAY_JAR={25:'tree'};
+const JKIND=(()=>{if(PRAC&&PRAC.day)return PKIND[PRAC.kind].k;if(HOLIDAY_JAR[day])return HOLIDAY_JAR[day];const x=rng(day*131+5)();return x<1/7?'weird':x<3/7?'odd':'normal'})();
 const J=(()=>{const r=rng(day*9973+17),pick=a=>a[Math.floor(r()*a.length)];
   let bodyW=118+r()*72,bodyH=150+r()*62;const yBot=252,cx=110;
   const prof=pick(['straight','barrel','taper','flare','bulb','straight']);
@@ -994,6 +1014,15 @@ const J=(()=>{const r=rng(day*9973+17),pick=a=>a[Math.floor(r()*a.length)];
     if(kind==='swave'){bodyW=118+r2()*20;P=t=>.82;C=t=>Math.sin(Math.PI*2*t)*bodyW*.24;neckHalf=bodyW/2*.55;round=false;corner=.08;lt=.3;lb=.7}
     if(kind==='hourglass'){P=t=>.42+.58*Math.pow(Math.abs(2*t-1),1.4);neckHalf=bodyW/2*.55;round=false;corner=.07;lt=.56;lb=.94}
     if(kind==='lightbulb'){P=t=>Math.max(circ(t,.36,.36,1),t>.6?.45:0);neckHalf=bodyW/2*.3;shoulder=.04;lt=.18;lb=.56}}
+  let deco=null;
+  if(JKIND==='tree'){kind='tree';bodyW=182;bodyH=172;round=false;corner=.035;shoulder=.03;lt=.44;lb=.87;
+    // a clear glass tree canister: two flared tiers with rounded rims, a small foot, and a cone lid sitting in a collar
+    const tiers=[[0,.4,.64,.92,.82,.3],[.4,.9,.82,1,.88,.24],[.9,1,.88,.9,.9,.01]]; // [from, to, top width, rim width, width it tucks to, rim radius]
+    P=t=>{for(const[a,b,s0,s1,tip,r]of tiers)if(t<=b){const u=(t-a)/(b-a),lin=s0+(s1-s0)*u;
+        if(u>1-r){const k=(u-(1-r))/r;return tip+(lin-tip)*Math.sqrt(Math.max(0,1-k*k))}return lin}return .91};
+    neckHalf=bodyW/2*.64;deco={type:'tree'}}
+  if(JKIND==='gift'){kind='gift';bodyW=178;bodyH=170;P=t=>1;round=false;corner=.025;shoulder=.012;lt=.3;lb=.8;
+    neckHalf=bodyW/2*.985;deco={type:'gift'}}
   const yTop=yBot-bodyH;
   const half=y=>{const t=Math.min(1,Math.max(0,(y-yTop)/bodyH));let w=bodyW/2*P(t);
     if(t<shoulder){const k=t/shoulder;w=neckHalf+(w-neckHalf)*Math.sqrt(1-(1-k)*(1-k))}
@@ -1005,11 +1034,13 @@ const J=(()=>{const r=rng(day*9973+17),pick=a=>a[Math.floor(r()*a.length)];
   const path='M'+L.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' L'+R.reverse().map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' Z';
   let maxW=0,lw=1e9;for(let i=0;i<=N;i++){const t=i/N,w=half(yTop+bodyH*t);maxW=Math.max(maxW,w);if(t>=lt+.04&&t<=lb-.04)lw=Math.min(lw,w)}
   const lcx=cx+cen(yTop+bodyH*(lt+lb)/2);
-  const lidW=neckHalf*2+lidExtra,lidY=yTop-neckH-lidH+5;
+  let lidW=neckHalf*2+lidExtra,lidY=yTop-neckH-lidH+5,topY=lidY,neckHh=neckH,lidHh=lidH,lidCc=lidC;
+  if(deco&&deco.type==='gift'){neckHh=0;lidHh=26;lidW=bodyW+12;lidY=yTop-lidHh+4;topY=lidY-30;lidCc='#c8102e'}
+  if(deco&&deco.type==='tree'){neckHh=0;lidHh=bodyH*.46;lidW=bodyW*.7;lidY=yTop-lidHh+6;topY=lidY}
   return{kind,path,half,cen,yTop,yBot,cx,maxW,lw,lt,lb,lcx,ears:ears&&{y:yTop+bodyH*ears.y,dx:bodyW/2*ears.dx,r:bodyW/2*ears.r},
-    neckHalf,neckH,lidH,lidW,lidY,lidC,lidR,pattern,stripes}})();
+    neckHalf,neckH:neckHh,lidH:lidHh,lidW,lidY,lidC:lidCc,lidR,pattern,stripes,deco,topY}})();
 // crop the drawing to today's jar so short jars don't sit at the bottom of their box
-const JVB=(()=>{const t=Math.max(0,Math.floor(J.lidY-8));return `0 ${t} 220 ${264-t}`})();
+const JVB=(()=>{const t=Math.max(0,Math.floor(J.topY-8));return `0 ${t} 220 ${264-t}`})();
 // Daily bean size and fill level, so the same score gives a very different bean count from day to day
 const BS=(()=>{const r=rng(day*7121+3);return .62+r()*.72})();        // bean scale: 0.62x to 1.34x
 const FILL=(()=>{const r=rng(day*5303+11);r();return .72+r()*.28})(); // a perfect game fills 72-100% of the jar
@@ -1018,13 +1049,34 @@ const slots=(()=>{const r=rng(1234),rf=rng(day*31+77),out=[];let row=0;const sy=
     const c0=J.cx+J.cen(y);for(let x=c0-w+(row%2)*sx/2;x<=c0+w;x+=sx)out.push({x:x+(r()-.5)*3*BS,y:y+(r()-.5)*2.5*BS,rot:Math.round(r()*180),c:r(),...beanLook(rf)})}
   return out})();
 BEAN_VALUE=MAXPTS/(slots.length*FILL); // points per bean for today (not a whole number)
+function starPts(cx,cy,R,r){let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;p.push((cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1))}return p.join(' ')}
 function lidSvg(){const x=J.cx-J.lidW/2,y=J.lidY,w=J.lidW,hh=J.lidH;let deco='';
+  if(J.deco&&J.deco.type==='tree'){const c=J.cx,b=y+hh,hw=w/2,ap=y,f=n=>n.toFixed(1);
+    const d=`M${f(c-hw*.9)} ${f(b)} Q${f(c-hw*1.04)} ${f(b)} ${f(c-hw*.98)} ${f(b-hh*.12)} L${f(c-9)} ${f(ap+9)} Q${f(c)} ${f(ap-3)} ${f(c+9)} ${f(ap+9)} L${f(c+hw*.98)} ${f(b-hh*.12)} Q${f(c+hw*1.04)} ${f(b)} ${f(c+hw*.9)} ${f(b)} Z`;
+    return `<path d="${d}" fill="var(--glass)" opacity=".92"/><path d="${d}" fill="url(#gl)" stroke="var(--soft)" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M${f(c-hw*.62)} ${f(b-hh*.2)} L${f(c-8)} ${f(ap+16)}" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/>`}
+  if(J.deco&&J.deco.type==='gift'){const rb=16,bx=J.cx,by=y-2;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${hh}" rx="4" fill="#c8102e"/>
+    <rect x="${x.toFixed(1)}" y="${(y+hh*.68).toFixed(1)}" width="${w.toFixed(1)}" height="${(hh*.32).toFixed(1)}" rx="3" fill="#000" opacity=".15"/>
+    <rect x="${(bx-rb/2).toFixed(1)}" y="${y.toFixed(1)}" width="${rb}" height="${hh}" fill="#f6c431"/>
+    <g fill="#f6c431" stroke="#c98a0a" stroke-width="2">
+      <path d="M${bx} ${by} C${bx-14} ${by-30} ${bx-42} ${by-26} ${bx-34} ${by-6} C${bx-30} ${by+4} ${bx-12} ${by+2} ${bx} ${by} Z"/>
+      <path d="M${bx} ${by} C${bx+14} ${by-30} ${bx+42} ${by-26} ${bx+34} ${by-6} C${bx+30} ${by+4} ${bx+12} ${by+2} ${bx} ${by} Z"/>
+      <path d="M${bx-4} ${by+2} L${bx-20} ${by+20} L${bx-10} ${by+18} L${bx-6} ${by+26} Z" stroke-linejoin="round"/>
+      <path d="M${bx+4} ${by+2} L${bx+20} ${by+20} L${bx+10} ${by+18} L${bx+6} ${by+26} Z" stroke-linejoin="round"/>
+      <circle cx="${bx}" cy="${by}" r="7"/></g>`}
   if(J.pattern==='stripes'){const n=J.stripes,sw=w/(n*2+1);for(let i=0;i<n;i++)deco+=`<rect x="${(x+sw*(1+i*2)).toFixed(1)}" y="${y}" width="${sw.toFixed(1)}" height="${hh.toFixed(1)}" fill="#fff" opacity=".22"/>`}
   else if(J.pattern==='dots'){const n=Math.max(4,Math.round(w/18));for(let i=0;i<n;i++)deco+=`<circle cx="${(x+w*(i+.5)/n).toFixed(1)}" cy="${(y+hh*.45).toFixed(1)}" r="${Math.min(4,hh*.16).toFixed(1)}" fill="#fff" opacity=".35"/>`}
   return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" rx="${J.lidR.toFixed(1)}" fill="${J.lidC}"/>${deco}
   <rect x="${x.toFixed(1)}" y="${(y+hh*.68).toFixed(1)}" width="${w.toFixed(1)}" height="${(hh*.32).toFixed(1)}" rx="${Math.min(J.lidR,hh*.16).toFixed(1)}" fill="#000" opacity=".15"/>
   <rect x="${(x+6).toFixed(1)}" y="${(y+3).toFixed(1)}" width="${(w-12).toFixed(1)}" height="4" rx="2" fill="#fff" opacity=".35"/>`}
-function neckSvg(){return `<rect x="${(J.cx-J.neckHalf-3).toFixed(1)}" y="${(J.yTop-J.neckH-1).toFixed(1)}" width="${(J.neckHalf*2+6).toFixed(1)}" height="${(J.neckH+5).toFixed(1)}" rx="4" fill="var(--glass)" stroke="var(--soft)" stroke-opacity=".55" stroke-width="3"/>`}
+// Holiday trimmings drawn over the glass. The gift's ribbon is see-through so the beans stay countable.
+function decoSvg(){const d=J.deco;if(!d)return '';
+  if(d.type==='gift')return `<g clip-path="url(#inside)"><rect x="${(J.cx-8).toFixed(1)}" y="${J.yTop.toFixed(1)}" width="16" height="${(J.yBot-J.yTop).toFixed(1)}" fill="#f6c431" opacity=".38"/></g>
+    <rect x="${(J.cx-8).toFixed(1)}" y="${J.yTop.toFixed(1)}" width="16" height="${(J.yBot-J.yTop).toFixed(1)}" fill="none" stroke="#c98a0a" stroke-opacity=".5" stroke-width="1.2"/>`;
+  if(d.type==='tree')return '';
+  return ''}
+function neckSvg(){if(J.deco&&J.deco.type==='gift')return '';if(J.deco&&J.deco.type==='tree'){const hw=J.neckHalf*.92,h=(J.yBot-J.yTop)*.12;return `<rect x="${(J.cx-hw).toFixed(1)}" y="${(J.yTop-2).toFixed(1)}" width="${(hw*2).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="var(--glass)" fill-opacity=".5" stroke="var(--soft)" stroke-opacity=".45" stroke-width="2"/>`}return `<rect x="${(J.cx-J.neckHalf-3).toFixed(1)}" y="${(J.yTop-J.neckH-1).toFixed(1)}" width="${(J.neckHalf*2+6).toFixed(1)}" height="${(J.neckH+5).toFixed(1)}" rx="4" fill="var(--glass)" stroke="var(--soft)" stroke-opacity=".55" stroke-width="3"/>`}
 // The label covers the jar (except a little window at the top) through the first five questions
 const labelOn=()=>mode==='daily'&&(state.i<qs.length-1||(state.i===qs.length-1&&!state.t[qs.length-1]&&!peeling));
 let peeling=false;
@@ -1049,7 +1101,9 @@ const PRODUCTS=[
  {brand:'Golden Spoon',name:['Lemon','Curd'],tag:'Tart & tangy',font:'lobster',bg:'#2e4057',ink:'#ffd166',acc:'#ffd166'},
  {brand:'Captain Kipper',name:['Cocktail','Onions'],tag:'For grown-up drinks',font:'rye',bg:'#e0e7e9',ink:'#22333b',acc:'#9a031e'},
  {brand:'Ember and Oak',name:['Roasted','Peppers'],tag:'Fire-kissed',font:'alfa',bg:'#3b2a20',ink:'#f28f3b',acc:'#e9d8a6'}];
-const PROD=(()=>{const o=shuffle(PRODUCTS,4242),L=o.length;return PRODUCTS[o[(((day-1)%L)+L)%L]]})(); // every product once before any repeats
+const HOLIDAY_PROD={tree:{brand:'St. Nick’s',name:['Pine Liqueur'],tag:'Bottled at the North Pole',font:'lobster',bg:'#14532d',ink:'#f6d365',acc:'#e2304f'},
+  gift:{brand:'Santa’s Workshop',name:['Mystery','Gift'],tag:'Do not open till the 25th',font:'abril',bg:'#7a0f1f',ink:'#fff4e0',acc:'#f6c431'}};
+const PROD=(()=>{if(HOLIDAY_PROD[JKIND]&&!(PRAC&&PRAC.day))return HOLIDAY_PROD[JKIND];const o=shuffle(PRODUCTS,4242),L=o.length;return PRODUCTS[o[(((day-1)%L)+L)%L]]})(); // every product once before any repeats
 function labelSvg(){const H=J.yBot-J.yTop,top=J.yTop+H*J.lt,bot=J.yTop+H*J.lb,w=Math.max(30,J.lw),x=0,P=PROD,F=LF[P.font],ww=w*2-20,W='220';
   const n=P.name.length,longest=Math.max(...P.name.map(s=>s.length)),a0=top+27,a1=bot-22;
   const fs=Math.min(26,ww/(longest*F.w),(a1-a0)/(n*1.05)),lh=fs*1.05,mid=(a0+a1)/2;
@@ -1122,7 +1176,7 @@ function drawJar(anim=false){
   <path d="${JAR}" fill="var(--glass)"/>
   <g clip-path="url(#inside)">${beans}</g>${labelOn()?labelSvg():''}
   <path d="${JAR}" fill="url(#gl)" stroke="var(--soft)" stroke-opacity=".55" stroke-width="3"/>
-  ${neckSvg()}${lidSvg()}`;
+  ${decoSvg()}${neckSvg()}${lidSvg()}`;
   shown=n;
   if(!anim){cancelAnimationFrame(cuRaf);counted=countPts();paintCount()}
   const ms=Math.round(end*1000);drawBg(anim,Math.max(700,ms));paintMini();
