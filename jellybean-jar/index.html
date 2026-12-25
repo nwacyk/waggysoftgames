@@ -1018,12 +1018,12 @@ const J=(()=>{const r=rng(day*9973+17),pick=a=>a[Math.floor(r()*a.length)];
     if(kind==='hourglass'){P=t=>.42+.58*Math.pow(Math.abs(2*t-1),1.4);neckHalf=bodyW/2*.55;round=false;corner=.07;lt=.56;lb=.94}
     if(kind==='lightbulb'){P=t=>Math.max(circ(t,.36,.36,1),t>.6?.45:0);neckHalf=bodyW/2*.3;shoulder=.04;lt=.18;lb=.56}}
   let deco=null;
-  if(JKIND==='tree'){kind='tree';bodyW=162;bodyH=172;round=false;corner=.035;shoulder=.03;lt=.44;lb=.87;
+  if(JKIND==='tree'){kind='tree';bodyW=184;bodyH=172;round=false;corner=.035;shoulder=.03;lt=.44;lb=.87;
     // a clear glass tree canister: two flared tiers with rounded rims, a small foot, and a cone lid sitting in a collar
-    const tiers=[[0,.4,.64,.92,.82,.3],[.4,.9,.82,1,.88,.24],[.9,1,.88,.9,.9,.01]]; // [from, to, top width, rim width, width it tucks to, rim radius]
-    P=t=>{for(const[a,b,s0,s1,tip,r]of tiers)if(t<=b){const u=(t-a)/(b-a),lin=s0+(s1-s0)*u;
-        if(u>1-r){const k=(u-(1-r))/r;return tip+(lin-tip)*Math.sqrt(Math.max(0,1-k*k))}return lin}return .91};
-    neckHalf=bodyW/2*.64;deco={type:'tree'}}
+    const tiers=[[0,.4,.56,.95,.72,.3,1.7],[.4,.9,.7,1,.82,.24,1.7],[.9,1,.82,.84,.84,.01,1]]; // ..., flare (higher = sides curve out more toward the rim) // [from, to, top width, rim width, width it tucks to, rim radius]
+    P=t=>{for(const[a,b,s0,s1,tip,r,fl]of tiers)if(t<=b){const u=(t-a)/(b-a),lin=s0+(s1-s0)*Math.pow(u,fl);
+        if(u>1-r){const k=(u-(1-r))/r;return tip+(lin-tip)*Math.sqrt(Math.max(0,1-k*k))}return lin}return .84};
+    neckHalf=bodyW/2*.56;deco={type:'tree'}}
   if(JKIND==='gift'){kind='gift';bodyW=178;bodyH=170;P=t=>1;round=false;corner=.025;shoulder=.012;lt=.3;lb=.8;
     neckHalf=bodyW/2*.985;deco={type:'gift'}}
   const yTop=yBot-bodyH;
@@ -1039,7 +1039,7 @@ const J=(()=>{const r=rng(day*9973+17),pick=a=>a[Math.floor(r()*a.length)];
   const lcx=cx+cen(yTop+bodyH*(lt+lb)/2);
   let lidW=neckHalf*2+lidExtra,lidY=yTop-neckH-lidH+5,topY=lidY,neckHh=neckH,lidHh=lidH,lidCc=lidC;
   if(deco&&deco.type==='gift'){neckHh=0;lidHh=26;lidW=bodyW+12;lidY=yTop-lidHh+4;topY=lidY-30;lidCc='#c8102e'}
-  if(deco&&deco.type==='tree'){neckHh=0;lidHh=bodyH*.46;lidW=bodyW*.7;lidY=yTop-lidHh+6;topY=lidY}
+  if(deco&&deco.type==='tree'){neckHh=0;lidHh=bodyH*.46;lidW=bodyW*.64;lidY=yTop-lidHh+6;topY=lidY}
   return{kind,path,half,cen,yTop,yBot,cx,maxW,lw,lt,lb,lcx,ears:ears&&{y:yTop+bodyH*ears.y,dx:bodyW/2*ears.dx,r:bodyW/2*ears.r},
     neckHalf,neckH:neckHh,lidH:lidHh,lidW,lidY,lidC:lidCc,lidR,pattern,stripes,deco,topY}})();
 // crop the drawing to today's jar so short jars don't sit at the bottom of their box
